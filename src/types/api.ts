@@ -103,6 +103,17 @@ export interface CollectionDto {
   archived_at: string | null;
 }
 
+/** Bộ từ mẫu trong Thư viện */
+export interface DeckDto {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  language_id: number;
+  level_label: string | null;
+  item_count: number;
+}
+
 export interface CollectionListResponseDto {
   data: CollectionDto[];
   next_cursor: string | null;
@@ -147,6 +158,8 @@ export interface ItemResponseDto {
   updated_at: string;
   faces: ItemFaceResponseDto[];
   tag_ids: string[];
+  /** Chữ + cách đọc để hiện dòng (có khi gọi `include=display`); null = không có dữ liệu đọc phù hợp */
+  display?: { sense_id: string; lemma: string; reading: string | null; pos: string | null } | null;
 }
 
 export interface ItemListResponseDto {

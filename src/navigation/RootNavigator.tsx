@@ -9,6 +9,7 @@ import { useT } from "@/i18n";
 import { LoginScreen } from "@/screens/auth/LoginScreen";
 import { RegisterScreen } from "@/screens/auth/RegisterScreen";
 import { CollectionDetailScreen } from "@/screens/collections/CollectionDetailScreen";
+import { LibraryScreen } from "@/screens/collections/LibraryScreen";
 import { EditItemScreen } from "@/screens/collections/EditItemScreen";
 import { KanjiDetailScreen } from "@/screens/dictionary/KanjiDetailScreen";
 import { SenseDetailScreen } from "@/screens/dictionary/SenseDetailScreen";
@@ -110,6 +111,7 @@ export function RootNavigator() {
         <>
           <Stack.Screen name="CollectionDetail" component={CollectionDetailScreen} />
           <Stack.Screen name="EditItem" component={EditItemScreen} />
+          <Stack.Screen name="Library" component={LibraryScreen} />
           <Stack.Screen
             name="Flashcard"
             component={FlashcardScreen}

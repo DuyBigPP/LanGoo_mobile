@@ -85,6 +85,14 @@ export async function fetchReverseLookup({
   return { ...data, en: data.en.map(snakeKeys), ja: data.ja.map(snakeKeys) };
 }
 
+/** Gợi ý tra ngược khi đang gõ tiếng Việt (có dấu hoặc không dấu). */
+export async function fetchReverseSuggestions(q: string, limit: number): Promise<ReverseLookupResultDto> {
+  const { data } = await api.get<ReverseLookupResultDto>("/v1/dictionary/suggestions/reverse", {
+    params: { q: q.slice(0, MAX_REVERSE_QUERY_LENGTH), limit },
+  });
+  return { ...data, en: data.en.map(snakeKeys), ja: data.ja.map(snakeKeys) };
+}
+
 /**
  * Backend hiện trả hit tra ngược bằng camelCase (lexemeId, senseHint…) trái Swagger (snake_case).
  * ponytail: chuẩn hoá tạm cả hai kiểu; bỏ khi backend trả lại snake_case.

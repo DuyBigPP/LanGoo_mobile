@@ -25,6 +25,8 @@ export interface InkCanvasProps {
   /** Bắt đầu nét mới (để huỷ lần nhận dạng đang chờ). */
   onStrokeStart: () => void;
   onStrokeEnd: (stroke: InkStroke) => void;
+  /** Phần tử SVG vẽ bên dưới nét mực (vd chữ mẫu khi luyện viết). */
+  underlay?: React.ReactNode;
 }
 
 /**
@@ -39,6 +41,7 @@ export function InkCanvas({
   busy,
   onStrokeStart,
   onStrokeEnd,
+  underlay,
 }: InkCanvasProps) {
   const t = useT();
   const theme = useTheme();
@@ -115,6 +118,7 @@ export function InkCanvas({
         <Svg width={size} height={size} pointerEvents="none">
           <Line x1={size / 2} y1={0} x2={size / 2} y2={size} stroke={theme.colors.border} strokeWidth={1} />
           <Line x1={0} y1={size / 2} x2={size} y2={size / 2} stroke={theme.colors.border} strokeWidth={1} />
+          {underlay}
           {finishedShapes}
           {active.length > 0 ? (
             <InkStrokeShape stroke={active} color={inkColor} width={STROKE_WIDTH} />

@@ -1,7 +1,15 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { API_BASE_URL } from "@/config/env";
 import { emitUnauthorized, tokenStore } from "@/lib/token-store";
-import { translate } from "@/i18n";
+import { hasTranslation, translate } from "@/i18n";
+import { friendlyMessage } from "@/lib/api-error-message";
+
+/** Dịch khoá; mã lỗi chưa có câu riêng thì trả lại chính khoá (không cảnh báo thiếu khoá). */
+const lookupMessage = (key: string) => (hasTranslation(key) ? translate(key) : key);
+
+/** Câu báo lỗi hiện cho người dùng, theo mã lỗi rồi mới tới câu của máy chủ. */
+export const messageFor = (status: number, code: string, serverMessage?: string) =>
+  friendlyMessage(status, code, serverMessage, lookupMessage);
 
 /** Lỗi API chuẩn hoá: { status, code, message, details } */
 export class ApiError extends Error {
@@ -23,12 +31,9 @@ export class ApiError extends Error {
     const axiosError = error as AxiosError<{ code?: string; message?: string; details?: unknown }>;
     if (axiosError?.response) {
       const data = axiosError.response.data;
-      return new ApiError(
-        axiosError.response.status,
-        data?.code ?? "HTTP_ERROR",
-        data?.message ?? translate("errors.generic"),
-        data?.details,
-      );
+      const { status } = axiosError.response;
+      const code = data?.code ?? "HTTP_ERROR";
+      return new ApiError(status, code, messageFor(status, code, data?.message), data?.details);
     }
     if (axiosError?.code === "ECONNABORTED") {
       return new ApiError(0, "TIMEOUT", translate("errors.timeout"));

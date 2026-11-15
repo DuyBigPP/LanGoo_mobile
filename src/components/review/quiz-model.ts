@@ -50,3 +50,16 @@ export function toQuizItem(item: SessionItemDto): QuizItem {
     correctAnswer: answer?.text ?? answer?.accepted?.join(" / ") ?? "",
   };
 }
+
+/**
+ * Câu đang hiển thị: trong lúc hiện đúng/sai thì giữ câu vừa trả lời (`heldId`),
+ * còn lại là câu chưa trả lời đầu tiên (bỏ các câu máy chủ tạm nghỉ).
+ */
+export function pickCurrentItem<T extends { id: string; answered: boolean }>(
+  items: T[],
+  skipped: Set<string>,
+  heldId: string | null,
+): T | null {
+  const held = heldId ? items.find(item => item.id === heldId) : undefined;
+  return held ?? items.find(item => !item.answered && !skipped.has(item.id)) ?? null;
+}

@@ -29,9 +29,10 @@ import {
 import { LanguageToggle } from "@/components/common/LanguageToggle";
 import { SettingsSection, ThemeModeControl } from "@/components/profile/SettingsSection";
 import { useAuth, useRequireAuth } from "@/contexts/AuthContext";
-import { useMeStatsQuery, useSrsStatsQuery } from "@/hooks/use-stats";
+import { useActivityQuery, useMeStatsQuery, useSrsStatsQuery } from "@/hooks/use-stats";
 import { useT } from "@/i18n";
 import { formatNumber } from "@/lib/format";
+import { todaySrsReviews } from "@/lib/stats";
 import type { RootStackParamList } from "@/navigation/types";
 import { useTheme } from "@/theme";
 
@@ -54,17 +55,22 @@ export function ProfileScreen() {
 
   const srsStats = useSrsStatsQuery();
   const meStats = useMeStatsQuery();
+  const activity = useActivityQuery();
 
   const [logoutOpen, setLogoutOpen] = React.useState(false);
 
   const srs = srsStats.data;
   const me = meStats.data;
-  const statsFailed = meStats.isError || srsStats.isError;
+  const statsFailed = meStats.isError || srsStats.isError || activity.isError;
 
-  // SRS là nguồn cho số lượt ôn hôm nay; me/today dùng cho mục tiêu ngày
-  const reviewsToday = srs?.reviews_today ?? 0;
+  // Ba số khác nghĩa (như web):
+  //  - "Đã ôn hôm nay": lượt SRS của cả tài khoản (activity) — gồm thẻ mới / đang học / ôn lại
+  //  - tiến độ mục tiêu: hoạt động hôm nay = SRS + quiz (me.today.review_count)
+  //  - srs.reviews_today chỉ để tính hạn mức của hồ sơ -> không hiện ở đây
+  const reviewsToday = todaySrsReviews(activity.data);
+  const activityToday = me?.today.review_count ?? 0;
   const goal = me?.today.goal ?? 0;
-  const goalPercent = goal > 0 ? Math.min(1, reviewsToday / goal) : 0;
+  const goalPercent = goal > 0 ? Math.min(1, activityToday / goal) : 0;
   const accuracy =
     srs?.accuracy_7d != null
       ? Math.round(Math.min(100, srs.accuracy_7d <= 1 ? srs.accuracy_7d * 100 : srs.accuracy_7d))
@@ -79,6 +85,7 @@ export function ProfileScreen() {
   const handleRetryStats = () => {
     void meStats.refetch();
     void srsStats.refetch();
+    void activity.refetch();
   };
 
   if (status !== "authenticated") {
@@ -180,11 +187,7 @@ export function ProfileScreen() {
                 me ? (
                   <>
                     <Chip>{t("stats.goalChip", { goal: formatNumber(me.today.goal) })}</Chip>
-                    <Chip>
-                      {me.today.met_goal
-                        ? t("stats.goalReached")
-                        : t("stats.goalTarget", { goal: formatNumber(me.today.goal) })}
-                    </Chip>
+                    {me.today.met_goal ? <Chip>{t("stats.goalReached")}</Chip> : null}
                   </>
                 ) : undefined
               }
@@ -200,14 +203,7 @@ export function ProfileScreen() {
                 <StatCell
                   label={t("stats.reviewedToday")}
                   value={reviewsToday}
-                  hint={
-                    goal > 0
-                      ? reviewsToday >= goal
-                        ? t("stats.goalReached")
-                        : t("stats.goalTarget", { goal: formatNumber(goal) })
-                      : undefined
-                  }
-                  loading={srsStats.isPending}
+                  loading={activity.isPending}
                 />
                 <StatCell
                   label={t("stats.newToday")}
@@ -227,7 +223,7 @@ export function ProfileScreen() {
                     className="flex-1"
                     testID="profile-goal-bar"
                   />
-                  <AppText variant="caption">{`${formatNumber(reviewsToday)}/${formatNumber(goal)}`}</AppText>
+                  <AppText variant="caption">{`${formatNumber(activityToday)}/${formatNumber(goal)}`}</AppText>
                 </View>
               ) : null}
             </Card>

@@ -2,7 +2,7 @@ import * as React from "react";
 import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Plus, Search, X } from "lucide-react-native";
+import { Library, Plus, Search, X } from "lucide-react-native";
 import { ApiError } from "@/api/client";
 import { CollectionNameDialog } from "@/components/collections/CollectionNameDialog";
 import { NotebookCard } from "@/components/collections/NotebookCard";
@@ -141,6 +141,16 @@ export function CollectionsScreen() {
   const header = (
     <View className="gap-3">
       <StudyOverviewCard stats={stats} onStartAll={() => openStudy(null)} />
+
+      <Button
+        label={t("library.open")}
+        variant="outline"
+        size="sm"
+        icon={<Library size={16} color={theme.colors.text} />}
+        onPress={() => navigation.navigate("Library")}
+        fullWidth
+        testID="library-open"
+      />
 
       <SectionHeader
         title={t("study.notebooks")}

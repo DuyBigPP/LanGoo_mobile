@@ -11,6 +11,10 @@ export interface SearchHitDto {
   homograph_no: number | null;
   surface_kind: string;
   is_exact: boolean;
+  /** Dạng chính của từ (khác `surface` khi khớp qua cách viết khác) */
+  lemma?: string;
+  /** Nghĩa xem trước của nghĩa đầu tiên */
+  preview?: { gloss_vi?: string | null; gloss_en?: string | null } | null;
 }
 
 export interface SearchResultDto {
@@ -76,8 +80,17 @@ export interface SenseFormDto {
   is_common: boolean;
 }
 
+/** Ảnh minh hoạ đã duyệt của một nghĩa — chỉ URL/kích thước, không ghép URL phía app */
+export interface ImageContractDto {
+  url: string;
+  mime: string;
+  width: number | null;
+  height: number | null;
+}
+
 export interface SenseDetailDto {
   card: SenseCardDto;
+  image?: ImageContractDto | null;
   glosses: SenseGlossDto[];
   examples: SenseExampleDto[];
   pronunciations: { id: string; ipa: string | null; audio_key: string | null; dialect: string | null }[];
@@ -171,6 +184,8 @@ export interface ReverseJaHitDto {
   via_lexeme_id: string;
   via_lemma: string;
   exact_sense: boolean;
+  /** Từ tiếng Việt đã khớp (có dấu) — có ở endpoint gợi ý */
+  vi?: string | null;
 }
 
 export interface ReverseLookupResultDto {
