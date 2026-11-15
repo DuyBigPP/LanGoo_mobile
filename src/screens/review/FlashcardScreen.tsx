@@ -18,7 +18,7 @@ import { SpeakButton } from "@/components/domain/SpeakButton";
 import { AppText, Button, Chip, Dialog, Flag, ProgressBar, Screen, Skeleton, useToast } from "@/components/ui";
 import { collectionKeys } from "@/hooks/use-collections";
 import { posLabel } from "@/lib/dictionary-labels";
-import { flashcardTextSize, pickWordHit } from "@/lib/flashcard";
+import { flashcardProgress, flashcardTextSize, pickWordHit } from "@/lib/flashcard";
 import type { SpeakLang } from "@/hooks/use-speech";
 import { useActiveProfile } from "@/hooks/use-profile";
 import { useT } from "@/i18n";
@@ -138,45 +138,32 @@ export function FlashcardScreen({ navigation, route }: Props) {
     }
   }, [exhausted, dueHasNextPage, dueFetchingNextPage, dueFetchNextPage, dueKey, answered, queryClient]);
 
-  /** Bỏ thẻ vừa chấm khỏi snapshot đang giữ (không để sibling cũ nằm chờ) */
+  /** Gỡ thẻ khỏi snapshot đang giữ (không để thẻ cũ nằm chờ) — `gone` chọn thẻ cần gỡ. */
+  const dropFromQueue = React.useCallback(
+    (gone: (item: DueItemDto) => boolean) => {
+      queryClient.setQueryData<InfiniteData<DueResultDto>>(
+        dueKey,
+        (previous: InfiniteData<DueResultDto> | undefined) =>
+          previous
+            ? {
+                ...previous,
+                pages: previous.pages.map(page => ({
+                  ...page,
+                  data: page.data.filter(item => !gone(item)),
+                })),
+              }
+            : previous,
+      );
+    },
+    [queryClient, dueKey],
+  );
+  /** Bỏ thẻ vừa chấm */
   const removeCardFromCache = React.useCallback(
-    (srsId: string) => {
-      queryClient.setQueryData<InfiniteData<DueResultDto>>(
-        dueKey,
-        (previous: InfiniteData<DueResultDto> | undefined) =>
-        previous
-          ? {
-              ...previous,
-              pages: previous.pages.map(page => ({
-                ...page,
-                data: page.data.filter(item => item.srs_id !== srsId),
-              })),
-            }
-          : previous,
-      );
-    },
-    [queryClient, dueKey],
+    (srsId: string) => dropFromQueue(item => item.srs_id === srsId),
+    [dropFromQueue],
   );
-
-  /** Bỏ mọi thẻ của một từ (cả chiều nhận diện lẫn gợi nhớ) khỏi snapshot */
-  const removeItemFromCache = React.useCallback(
-    (itemId: string) => {
-      queryClient.setQueryData<InfiniteData<DueResultDto>>(
-        dueKey,
-        (previous: InfiniteData<DueResultDto> | undefined) =>
-        previous
-          ? {
-              ...previous,
-              pages: previous.pages.map(page => ({
-                ...page,
-                data: page.data.filter(item => item.item_id !== itemId),
-              })),
-            }
-          : previous,
-      );
-    },
-    [queryClient, dueKey],
-  );
+  /** Bỏ mọi thẻ của một từ (cả chiều nhận diện lẫn gợi nhớ) */
+  const removeItemFromCache = (itemId: string) => dropFromQueue(item => item.item_id === itemId);
 
   const confirmRemove = () => {
     if (!removing || removeWord.isPending) return;
@@ -261,8 +248,7 @@ export function FlashcardScreen({ navigation, route }: Props) {
     [card, review, collectionId, removeCardFromCache, show, t],
   );
 
-  const total = queue.length;
-  const progress = total > 0 ? answered / total : 0;
+  const { total, ratio: progress } = flashcardProgress(answered, queue.length);
 
   const restart = () => {
     recheckedAtRef.current = 0;

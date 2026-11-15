@@ -6,7 +6,10 @@ import {
   deleteCollectionItem,
   fetchCollection,
   fetchCollectionItems,
+  cloneFromDeck,
   fetchCollections,
+  fetchDecks,
+  fetchSavedSenses,
   updateCollection,
   updateCollectionItem,
 } from "@/api/collections";
@@ -128,6 +131,7 @@ export function useAddCollectionItemMutation() {
     onSuccess: (_item, input) => {
       void queryClient.invalidateQueries({ queryKey: collectionKeys.list });
       void queryClient.invalidateQueries({ queryKey: ["collections", input.collectionId] });
+      void queryClient.invalidateQueries({ queryKey: ["saved-senses"] });
       // Từ mới có thể vào hàng đợi học -> làm mới queue + số liệu
       void queryClient.invalidateQueries({ queryKey: ["srs"] });
       void queryClient.invalidateQueries({ queryKey: ["srs-stats"] });
@@ -158,9 +162,43 @@ export function useDeleteItemMutation(collectionId: string) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["collections", collectionId] });
       void queryClient.invalidateQueries({ queryKey: collectionKeys.list });
+      void queryClient.invalidateQueries({ queryKey: ["saved-senses"] });
       void queryClient.invalidateQueries({ queryKey: ["srs"] });
       void queryClient.invalidateQueries({ queryKey: ["srs-stats"] });
       void queryClient.invalidateQueries({ queryKey: ["me-stats"] });
     },
   });
+}
+
+export function useDecksQuery(languageId: number) {
+  return useQuery({ queryKey: ["decks", languageId], queryFn: () => fetchDecks(languageId), staleTime: 5 * 60_000 });
+}
+
+export function useCloneDeckMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: cloneFromDeck,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: collectionKeys.list });
+      void queryClient.invalidateQueries({ queryKey: ["saved-senses"] });
+      void queryClient.invalidateQueries({ queryKey: ["srs"] });
+      void queryClient.invalidateQueries({ queryKey: ["srs-stats"] });
+    },
+  });
+}
+
+/**
+ * Nghĩa này đã nằm trong sổ nào của hồ sơ đang học chưa (dấu "Đã lưu").
+ * Đang tải / lỗi -> false: thà thiếu dấu còn hơn báo sai là đã lưu.
+ */
+export function useSavedSense(senseId: string | null | undefined): boolean {
+  const authenticated = useAuth().status === "authenticated";
+  const { profileId } = useActiveProfile();
+  const saved = useQuery({
+    queryKey: ["saved-senses", profileId, senseId],
+    queryFn: () => fetchSavedSenses(profileId as string, [senseId as string]),
+    enabled: authenticated && Boolean(profileId) && Boolean(senseId),
+    staleTime: 60_000,
+  });
+  return (saved.data?.[senseId ?? ""]?.length ?? 0) > 0;
 }

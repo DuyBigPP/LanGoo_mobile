@@ -3,7 +3,6 @@ import { Pressable, View } from "react-native";
 import { SpeakButton } from "@/components/domain/SpeakButton";
 import { WordCell } from "@/components/domain/WordCell";
 import { AppText, Chip } from "@/components/ui";
-import { useSenseDetail } from "@/hooks/use-dictionary";
 import { itemStatusLabel } from "@/lib/dictionary-labels";
 import type { ItemResponseDto, TagDto } from "@/types/api";
 
@@ -16,12 +15,11 @@ export interface CollectionItemRowProps {
 }
 
 /**
- * Một hàng từ: WordCell (đọc từ cache sense) + loa đọc mặt chữ + chip tag
+ * Một hàng từ: WordCell (chữ + cách đọc từ `item.display`) + loa đọc mặt chữ + chip tag
  * + nghĩa VI + ghi chú + chip trạng thái. Chạm = sửa, nhấn giữ = xoá.
  */
 export function CollectionItemRow({ item, index, tagsById, onOpen, onDelete }: CollectionItemRowProps) {
-  const sense = useSenseDetail(item.display_sense_id ?? item.anchor_sense_id);
-  const card = sense.data?.card;
+  const card = item.display;
   const itemTags = item.tag_ids
     .map(id => tagsById.get(id))
     .filter((tag): tag is TagDto => Boolean(tag));
@@ -38,7 +36,7 @@ export function CollectionItemRow({ item, index, tagsById, onOpen, onDelete }: C
     >
       <View className="flex-row items-center gap-2">
         <WordCell
-          surface={card?.lemma ?? "…"}
+          surface={card?.lemma ?? item.meaning_vi}
           reading={card?.reading ?? undefined}
           langCode="ja"
           className="flex-1"

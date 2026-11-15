@@ -5,11 +5,7 @@ import { CheckCircle2, XCircle } from "lucide-react-native";
 import { ApiError } from "@/api/client";
 import { QuizQuestionView } from "@/components/review/QuizQuestionView";
 import { QuizResultView } from "@/components/review/QuizResultView";
-import {
-  MAX_ELAPSED_MS,
-  toQuizItem,
-  type QuestionPayload,
-} from "@/components/review/quiz-model";
+import { MAX_ELAPSED_MS, pickCurrentItem, toQuizItem, type QuestionPayload } from "@/components/review/quiz-model";
 import {
   AppText,
   Button,
@@ -53,6 +49,8 @@ export function QuizSessionScreen({ navigation, route }: Props) {
   const wrongItems = useSessionWrongItemsQuery(sessionId, completed);
 
   const [feedback, setFeedback] = React.useState<{
+    /** Câu vừa trả lời — giữ nó trên màn hình tới khi bấm "Tiếp tục" */
+    itemId: string;
     isCorrect: boolean;
     correctAnswer: string;
   } | null>(null);
@@ -63,7 +61,7 @@ export function QuizSessionScreen({ navigation, route }: Props) {
   const initializedSessionRef = React.useRef<string | null>(null);
 
   const items = React.useMemo(() => (data?.items ?? []).map(toQuizItem), [data?.items]);
-  const current = items.find(item => !item.answered && !skipped.has(item.id)) ?? null;
+  const current = pickCurrentItem(items, skipped, feedback?.itemId ?? null);
   const settled = items.length > 0 && items.every(item => item.answered || skipped.has(item.id));
 
   // Tiến độ lấy từ server một lần cho mỗi phiên
@@ -100,6 +98,7 @@ export function QuizSessionScreen({ navigation, route }: Props) {
           // useAnswerMutation đã vá cache (thay item đã chấm + session mới)
           setAnsweredCount(result.session.answered_count);
           setFeedback({
+            itemId,
             isCorrect: result.item.is_correct ?? false,
             correctAnswer:
               result.item.correct_answer?.text ??

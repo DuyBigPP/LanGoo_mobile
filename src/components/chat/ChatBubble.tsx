@@ -1,7 +1,10 @@
 import React from "react";
 import { Image, View } from "react-native";
 import { cn } from "@/lib/utils";
-import { AppText } from "@/components/ui";
+import { Copy } from "lucide-react-native";
+import { AppText, IconButton, useToast } from "@/components/ui";
+import { copyText } from "@/lib/clipboard";
+import { useTheme } from "@/theme";
 import { useT } from "@/i18n";
 import { formatTime } from "./chat-helpers";
 import { ChatMarkdown } from "./ChatMarkdown";
@@ -24,6 +27,8 @@ export interface ChatBubbleProps {
  *  Trên bong bóng có nhãn người gửi + giờ gửi tin (như bản web). */
 export function ChatBubble({ role, content, createdAt, images, thinking, streaming }: ChatBubbleProps) {
   const t = useT();
+  const theme = useTheme();
+  const { show } = useToast();
   const isUser = role === "user";
   const body = streaming && !thinking && content ? `${content}▍` : content;
 
@@ -61,6 +66,20 @@ export function ChatBubble({ role, content, createdAt, images, thinking, streami
           <ChatMarkdown content={body} />
         )}
       </View>
+      {/* Sao chép nội dung tin (như web) — chỉ khi tin đã xong */}
+      {content && !thinking && !streaming ? (
+        <IconButton
+          icon={<Copy size={14} color={theme.colors.textMuted} />}
+          onPress={() => {
+            copyText(content);
+            show(t("common.copied"), { type: "success" });
+          }}
+          accessibilityLabel={t("translatePage.copy")}
+          size="sm"
+          className={isUser ? "self-end" : "self-start"}
+          testID="chat-message-copy"
+        />
+      ) : null}
     </View>
   );
 }

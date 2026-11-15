@@ -1,4 +1,4 @@
-import { ApiError, api, getAccessTokenForFetch } from "@/api/client";
+import { ApiError, api, getAccessTokenForFetch, messageFor } from "@/api/client";
 import { API_BASE_URL } from "@/config/env";
 import { translate } from "@/i18n";
 import { sseRequest, type SseHandle, type SseRawEvent } from "@/lib/sse";
@@ -130,12 +130,8 @@ function httpError(status: number, body: string): ApiError {
   } catch {
     payload = null;
   }
-  return new ApiError(
-    status,
-    payload?.code ?? "HTTP_ERROR",
-    payload?.message ?? `HTTP ${status}`,
-    payload?.details,
-  );
+  const code = payload?.code ?? "HTTP_ERROR";
+  return new ApiError(status, code, messageFor(status, code, payload?.message), payload?.details);
 }
 
 /** Chạy 1 lượt SSE qua XHR; tôn trọng options.signal (abort -> lỗi name "AbortError"). */
@@ -184,7 +180,7 @@ function runStream(
         if (!event) return;
         if (event.type === "error") {
           // Lỗi giữa stream trên HTTP 200 -> hủy request rồi ném ApiError
-          const error = new ApiError(200, event.code, event.message);
+          const error = new ApiError(200, event.code, messageFor(200, event.code, event.message));
           settle(() => reject(error));
           handle?.abort();
           return;

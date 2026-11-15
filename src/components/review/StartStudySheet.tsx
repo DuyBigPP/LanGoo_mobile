@@ -166,7 +166,6 @@ export function StartStudySheet({ visible, onClose, collection }: StartStudyShee
     [t],
   );
 
-  const pending = createQuiz.isPending || startQuiz.isPending;
 
   const toggleQuestionType = (value: QuizQuestionType, checked: boolean) => {
     setQuestionTypes(previous => {
@@ -358,8 +357,8 @@ export function StartStudySheet({ visible, onClose, collection }: StartStudyShee
               }
               icon={<Play size={16} color={theme.colors.onPrimary} />}
               onPress={() => void handleStart()}
-              disabled={pending || cooldown > 0}
-              loading={pending}
+              disabled={generating || cooldown > 0}
+              loading={generating}
               testID="study-start"
             />
           </>

@@ -4,6 +4,7 @@ import type {
   CollectionDto,
   CollectionListResponseDto,
   CreateCollectionDto,
+  DeckDto,
   CreateItemDto,
   DeletedResponseDto,
   ItemListResponseDto,
@@ -71,9 +72,30 @@ export async function fetchCollectionItems(
       status: params.status ?? undefined,
       limit: params.limit ?? 20,
       cursor: params.cursor ?? undefined,
+      // Kèm chữ + cách đọc của từng dòng -> không phải gọi chi tiết nghĩa cho mỗi dòng
+      include: "display",
     },
   });
   return data;
+}
+
+export async function fetchDecks(languageId: number): Promise<{ data: DeckDto[] }> {
+  const { data } = await api.get<{ data: DeckDto[] }>("/v1/collections/decks", { params: { language_id: languageId } });
+  return data;
+}
+
+/** Sao chép bộ mẫu thành sổ tay mới — bộ lớn chép lâu nên chờ tới 90s. */
+export async function cloneFromDeck(dto: { deck_id: string }): Promise<CollectionDto> {
+  const { data } = await api.post<CollectionDto>("/v1/collections/from-deck", dto, { timeout: 90_000 });
+  return data;
+}
+
+/** Sổ đang chứa từng nghĩa (theo hồ sơ): `{ sense_id: [collection_id…] }`, mảng rỗng = chưa lưu. */
+export async function fetchSavedSenses(profileId: string, senseIds: string[]): Promise<Record<string, string[]>> {
+  const { data } = await api.get<{ data: { sense_id: string; saved_collection_ids: string[] }[] }>("/v1/me/saved-senses", {
+    params: { profile_id: profileId, sense_ids: senseIds.join(",") },
+  });
+  return Object.fromEntries(data.data.map(entry => [entry.sense_id, entry.saved_collection_ids]));
 }
 
 export async function addCollectionItem(
