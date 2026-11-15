@@ -33,6 +33,11 @@ function isLocale(value: unknown): value is Locale {
 }
 
 /** Dịch một khoá (dot-path). Thiếu khoá: fallback VI rồi trả lại khoá. */
+/** Khoá có bản dịch không (dùng để dò câu theo mã lỗi mà không cảnh báo thiếu khoá). */
+export function hasTranslation(key: string): boolean {
+  return lookup(DICTIONARIES.vi, key) !== null;
+}
+
 export function translate(key: string, params?: Record<string, string | number>): string {
   const template =
     lookup(DICTIONARIES[activeLocale], key) ?? lookup(DICTIONARIES.vi, key);

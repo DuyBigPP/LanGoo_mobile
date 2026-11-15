@@ -1,6 +1,8 @@
 import * as React from "react";
 import { View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { Check } from "lucide-react-native";
+import { WordImage } from "@/components/common/WordImage";
 import { AddToCollectionSheet } from "@/components/dictionary/AddToCollectionSheet";
 import { GlossesSection } from "@/components/dictionary/GlossesSection";
 import { KanjiInWordSection } from "@/components/dictionary/KanjiInWordSection";
@@ -28,7 +30,9 @@ import {
   useSenseDetail,
   useSenseLinks,
 } from "@/hooks/use-dictionary";
+import { useSavedSense } from "@/hooks/use-collections";
 import { useLookupSheet } from "@/hooks/use-lookup-sheet";
+import { useTheme } from "@/theme";
 import { useRequireAuth } from "@/contexts/AuthContext";
 import { useT } from "@/i18n";
 import { copyText } from "@/lib/clipboard";
@@ -68,6 +72,8 @@ export function SenseDetailScreen({ navigation, route }: SenseDetailScreenProps)
     initialList.find(sense => sense.is_primary)?.sense_id ??
     initialList[0]?.sense_id ??
     null;
+  const saved = useSavedSense(resolvedSenseId);
+  const theme = useTheme();
 
   const detail = useSenseDetail(resolvedSenseId);
   const links = useSenseLinks(resolvedSenseId);
@@ -174,6 +180,8 @@ export function SenseDetailScreen({ navigation, route }: SenseDetailScreenProps)
             onCopy={handleCopySurface}
           />
 
+          {detail.data.image ? <WordImage key={detail.data.image.url} image={detail.data.image} alt={surface} /> : null}
+
           {/* Tab Từ vựng | Hán tự — chỉ hiện khi từ có chữ Hán (khác web vẫn hiện tab đơn) */}
           {kanjiChars.length > 0 ? (
             <SegmentedControl
@@ -249,7 +257,10 @@ export function SenseDetailScreen({ navigation, route }: SenseDetailScreenProps)
           )}
 
           <Button
-            label={t("dict.addToCollection")}
+            // Đã có trong sổ -> báo "Đã lưu"; vẫn bấm được để thêm vào sổ khác
+            label={t(saved ? "dict.savedToCollection" : "dict.addToCollection")}
+            variant={saved ? "outline" : "primary"}
+            icon={saved ? <Check size={16} color={theme.colors.primary} /> : undefined}
             onPress={() => requireAuth(() => setAddOpen(true))}
             disabled={!resolvedSenseId}
             fullWidth

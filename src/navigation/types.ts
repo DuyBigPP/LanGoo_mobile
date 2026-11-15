@@ -21,6 +21,7 @@ export type RootStackParamList = {
   KanjiDetail: { literal: string };
 
   CollectionDetail: { collectionId: string; name: string };
+  Library: undefined;
   EditItem: { collectionId: string; itemId: string };
   Flashcard: { collectionId?: string; limit?: number };
   QuizSession: { sessionId: string };

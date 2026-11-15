@@ -6,21 +6,15 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { PenLine } from "lucide-react-native";
 import { DictionaryHistoryList } from "@/components/dictionary/DictionaryHistoryList";
 import { DictionaryResults } from "@/components/dictionary/DictionaryResults";
-import {
-  DictionarySearchBar,
-  type SuggestionEntry,
-} from "@/components/dictionary/DictionarySearchBar";
+import { DictionarySearchBar } from "@/components/dictionary/DictionarySearchBar";
+import { SuggestionDropdown, type SuggestionEntry } from "@/components/dictionary/SuggestionDropdown";
 import { HandwritingSheet } from "@/components/dictionary/HandwritingSheet";
 import { ReverseResults } from "@/components/dictionary/ReverseResults";
 import { AppText, EmptyState, IconButton, Screen, SegmentedControl } from "@/components/ui";
-import {
-  useDeinflectionSearch,
-  useDictionarySearch,
-  useDictionarySuggestions,
-  useSearchHistory,
-} from "@/hooks/use-dictionary";
+import { useDeinflectionSearch, useDictionarySearch, useDictionarySuggestions, useReverseSuggestions, useSearchHistory } from "@/hooks/use-dictionary";
 import { useAuth } from "@/contexts/AuthContext";
-import { useT } from "@/i18n";
+import { useI18n } from "@/i18n";
+import { searchHitPresentation } from "@/lib/search-hit-presentation";
 import { detectLang, isSingleKanji, type LangMode } from "@/lib/lang";
 import type { MainTabParamList, RootStackParamList } from "@/navigation/types";
 import { useTheme } from "@/theme";
@@ -31,6 +25,8 @@ type RootNavigation = NativeStackNavigationProp<RootStackParamList>;
 
 const SUGGESTION_LIMIT = 6;
 const DEBOUNCE_MS = 250;
+/** Lề của vùng cuộn (class `p-4`) — để tính vị trí danh sách gợi ý. */
+const CONTENT_PADDING = 16;
 /** Số dòng lịch sử hiện mỗi lượt cuộn (lần đầu + mỗi lần chạm đáy). */
 const HISTORY_CHUNK = 10;
 
@@ -39,7 +35,7 @@ const HISTORY_CHUNK = 10;
  * lịch sử tra (phân trang) và fallback dịch khi từ điển không khớp.
  */
 export function DictionaryScreen({ route }: DictionaryScreenProps) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const theme = useTheme();
   const rootNavigation = useNavigation<RootNavigation>();
   const isGuest = useAuth().status !== "authenticated";
@@ -54,6 +50,9 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
   const [handwritingOpen, setHandwritingOpen] = React.useState(false);
   // Số dòng lịch sử đang hiện (cuộn vô hạn — tăng dần theo HISTORY_CHUNK)
   const [historyVisible, setHistoryVisible] = React.useState(HISTORY_CHUNK);
+  // Danh sách gợi ý: mở khi gõ, đóng khi tra / chọn / xoá / cuộn
+  const [suggestOpen, setSuggestOpen] = React.useState(false);
+  const [inputHeight, setInputHeight] = React.useState(0);
 
   // Điều hướng từ màn khác (kanji/reverse) truyền q -> tra luôn
   React.useEffect(() => {
@@ -74,30 +73,21 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
     langMode === "vi" || (langMode === "auto" && detectLang(q) === "vi");
   const isReverse = isReverseFor(submitted);
 
-  // Chế độ vi: không gợi ý / tra xuôi / lịch sử
-  const suggestionEligible =
-    tab === "results" &&
-    debounced.length > 0 &&
-    debounced !== submitted &&
-    !isReverseFor(debounced);
-  const suggestions = useDictionarySuggestions({ q: debounced, lang: "ja" }, suggestionEligible);
+  const suggestionEligible = suggestOpen && tab === "results" && debounced.length > 0 && debounced !== submitted;
+  const typingVi = isReverseFor(debounced);
+  const suggestions = useDictionarySuggestions({ q: debounced, lang: "ja" }, suggestionEligible && !typingVi);
   const directItems = React.useMemo(() => suggestions.data?.data ?? [], [suggestions.data]);
   const directHasExact = directItems.some(hit => hit.is_exact);
   // Không có khớp chính xác -> thử thêm thể gốc (vd たおさない -> たおす)
   const deinflectSuggest = useDeinflectionSearch(
     debounced,
-    suggestionEligible && suggestions.isSuccess && !directHasExact,
+    suggestionEligible && !typingVi && suggestions.isSuccess && !directHasExact,
   );
-  const suggestionItems = React.useMemo<SuggestionEntry[]>(() => {
-    const merged: SuggestionEntry[] = directItems.map(hit => ({ hit, inflected: false }));
-    if (
-      deinflectSuggest.hit &&
-      !merged.some(entry => entry.hit.lexeme_id === deinflectSuggest.hit?.lexeme_id)
-    ) {
-      merged.push({ hit: deinflectSuggest.hit, inflected: true });
-    }
-    return merged.slice(0, SUGGESTION_LIMIT);
-  }, [directItems, deinflectSuggest.hit]);
+  // Tiếng Việt gõ không dấu ("hoc sinh") bị nhận là Latin: tra xuôi không ra gì thì thử gợi ý tiếng Việt
+  const latinFallback =
+    langMode === "auto" && detectLang(debounced) === "en" && suggestions.isSuccess && directItems.length === 0;
+  const viSuggest = typingVi || latinFallback;
+  const reverseSuggest = useReverseSuggestions(debounced, SUGGESTION_LIMIT, suggestionEligible && viSuggest);
 
   const search = useDictionarySearch(
     { q: submitted, lang: "ja" },
@@ -141,6 +131,7 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
   const runSearch = React.useCallback((raw: string) => {
     const next = raw.trim();
     if (!next) return;
+    setSuggestOpen(false);
     setInput(raw);
     setSubmitted(next);
     setTab("results");
@@ -156,30 +147,65 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
     setInput("");
     setSubmitted("");
     setDebounced("");
+    setSuggestOpen(false);
   };
 
   const openSense = (hit: SearchHitDto) => {
     rootNavigation.navigate("SenseDetail", { lexemeId: hit.lexeme_id, surface: hit.surface });
   };
 
-  const pickSuggestion = (hit: SearchHitDto) => {
-    runSearch(hit.surface);
-    openSense(hit);
-  };
+  /** Các dòng gợi ý: tra ngược tiếng Việt, hoặc kết quả tra xuôi kèm thể gốc suy ra. */
+  const suggestionEntries: SuggestionEntry[] = viSuggest
+    ? (reverseSuggest.data?.ja ?? []).slice(0, SUGGESTION_LIMIT).map(hit => ({
+        key: `vi-${hit.text}`,
+        primary: hit.text,
+        secondary: [hit.vi, hit.via_lemma].filter(Boolean).join(" · ") || null,
+        // Endpoint không trả lexeme tiếng Nhật -> tra theo mặt chữ
+        onPick: () => {
+          setLangMode("ja");
+          runSearch(hit.text);
+        },
+      }))
+    : [
+        ...directItems.map(hit => ({ hit, inflected: false })),
+        ...(deinflectSuggest.hit && !directItems.some(hit => hit.lexeme_id === deinflectSuggest.hit?.lexeme_id)
+          ? [{ hit: deinflectSuggest.hit, inflected: true }]
+          : []),
+      ]
+        .slice(0, SUGGESTION_LIMIT)
+        .map(({ hit, inflected }, index) => {
+          const view = searchHitPresentation(hit, locale);
+          return {
+            key: `${hit.lexeme_id}-${hit.surface_kind}-${index}`,
+            primary: view.title,
+            gloss: view.gloss,
+            secondary: view.reading,
+            pos: hit.pos,
+            inflected,
+            // Cập nhật ô tra + kết quả phía sau, đồng thời mở luôn chi tiết từ đã chọn
+            onPick: () => {
+              runSearch(hit.surface);
+              openSense(hit);
+            },
+          };
+        });
+  const suggestionsLoading = viSuggest ? reverseSuggest.isLoading : suggestions.isLoading || deinflectSuggest.loading;
 
   /** Ô tra + gợi ý + chuyển tab — dùng chung cho cả hai chế độ cuộn. */
   const topBlock = (
     <View className="gap-3">
       <DictionarySearchBar
         input={input}
-        onInputChange={setInput}
+        onInputChange={text => {
+          setInput(text);
+          setSuggestOpen(true);
+        }}
         onClear={handleClear}
         onSubmit={() => runSearch(input)}
         langMode={langMode}
         onLangModeChange={setLangMode}
         detectedInput={detectLang(input)}
-        suggestions={suggestionEligible ? suggestionItems : []}
-        onPickSuggestion={pickSuggestion}
+        onInputHeight={setInputHeight}
       />
       <SegmentedControl
         options={[
@@ -221,9 +247,10 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
       ) : (
         <ScrollView
           className="flex-1"
-          contentContainerClassName="gap-3 p-4"
+          contentContainerClassName="grow gap-3 p-4"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          onScrollBeginDrag={() => setSuggestOpen(false)}
           refreshControl={
             <RefreshControl
               refreshing={search.isRefetching}
@@ -267,6 +294,15 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
               onOpenSense={openSense}
             />
           )}
+
+          {/* Gợi ý thả xuống ngay dưới ô tra, đè lên nội dung phía dưới (con cuối = vẽ trên cùng) */}
+          {suggestionEligible ? (
+            <SuggestionDropdown
+              entries={suggestionEntries}
+              loading={suggestionsLoading}
+              top={CONTENT_PADDING + inputHeight + 4}
+            />
+          ) : null}
         </ScrollView>
       )}
 

@@ -2,9 +2,10 @@ import * as React from "react";
 import { View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Copy, Search } from "lucide-react-native";
+import { Copy, PenLine, Search } from "lucide-react-native";
 import { KanjiStrokePlayer } from "@/components/dictionary/KanjiStrokePlayer";
 import { KanjiBreakdown } from "@/components/dictionary/kanji/KanjiBreakdown";
+import { KanjiWritingSheet } from "@/components/dictionary/KanjiWritingSheet";
 import { SpeakButton } from "@/components/domain/SpeakButton";
 import { AppText, Button, Card, Chip, IconButton, SectionHeader, Skeleton, useToast } from "@/components/ui";
 import { useKanji } from "@/hooks/use-dictionary";
@@ -30,6 +31,7 @@ export interface KanjiDetailContentProps {
 export function KanjiDetailContent({ literal, onSearchWords }: KanjiDetailContentProps) {
   const t = useT();
   const theme = useTheme();
+  const [writingOpen, setWritingOpen] = React.useState(false);
   const { show } = useToast();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const kanji = useKanji(literal);
@@ -113,6 +115,16 @@ export function KanjiDetailContent({ literal, onSearchWords }: KanjiDetailConten
 
       {/* Thứ tự nét — component tự ẩn nếu không có dữ liệu */}
       <KanjiStrokePlayer literal={data.literal} />
+      <Button
+        label={t("dict.writeOpen")}
+        variant="outline"
+        size="sm"
+        icon={<PenLine size={16} color={theme.colors.text} />}
+        onPress={() => setWritingOpen(true)}
+        className="self-center"
+        testID="kanji-writing-open"
+      />
+      <KanjiWritingSheet literal={data.literal} visible={writingOpen} onClose={() => setWritingOpen(false)} />
 
       {/* Âm đọc */}
       <View className="gap-2">

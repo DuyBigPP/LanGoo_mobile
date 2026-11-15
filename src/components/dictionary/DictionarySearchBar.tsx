@@ -1,27 +1,10 @@
 import React from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Search, X } from "lucide-react-native";
-import {
-  AppText,
-  Button,
-  Card,
-  Chip,
-  Flag,
-  IconButton,
-  Input,
-  SegmentedControl,
-} from "@/components/ui";
+import { Chip, IconButton, Input, SegmentedControl } from "@/components/ui";
 import { useT } from "@/i18n";
-import { posLabel } from "@/lib/dictionary-labels";
 import type { detectLang, LangMode } from "@/lib/lang";
 import { useTheme } from "@/theme";
-import type { SearchHitDto } from "@/types/dictionary";
-
-/** Một gợi ý: kết quả trực tiếp, hoặc thể gốc suy ra từ dạng chia (`inflected`). */
-export interface SuggestionEntry {
-  hit: SearchHitDto;
-  inflected: boolean;
-}
 
 export interface DictionarySearchBarProps {
   input: string;
@@ -32,56 +15,52 @@ export interface DictionarySearchBarProps {
   onLangModeChange: (mode: LangMode) => void;
   /** Ngôn ngữ nhận diện từ ô nhập (chỉ hiện khi ở chế độ tự động). */
   detectedInput: ReturnType<typeof detectLang> | null;
-  suggestions: SuggestionEntry[];
-  onPickSuggestion: (hit: SearchHitDto) => void;
+  /** Chiều cao ô tra — màn cha dùng để đặt danh sách gợi ý ngay bên dưới. */
+  onInputHeight: (height: number) => void;
 }
 
-/** Ô tra + nút tra + chế độ ngôn ngữ + chip nhận diện + danh sách gợi ý. */
-export function DictionarySearchBar({
-  input,
-  onInputChange,
-  onClear,
-  onSubmit,
-  langMode,
-  onLangModeChange,
-  detectedInput,
-  suggestions,
-  onPickSuggestion,
-}: DictionarySearchBarProps) {
+/** Ô tra (nút xoá + nút tra nằm trong ô, như web) + chế độ ngôn ngữ + chip nhận diện. */
+export function DictionarySearchBar({ input, onInputChange, onClear, onSubmit, langMode, onLangModeChange, detectedInput, onInputHeight }: DictionarySearchBarProps) {
   const t = useT();
   const theme = useTheme();
+  const hasText = input.trim().length > 0;
 
   return (
     <View className="gap-3">
-      <Input
-        value={input}
-        onChangeText={onInputChange}
-        placeholder={t(langMode === "vi" ? "dict.searchPlaceholderVi" : "dict.searchPlaceholder")}
-        autoCapitalize="none"
-        autoCorrect={false}
-        rightSlot={
-          input ? (
-            <IconButton
-              icon={<X size={18} color={theme.colors.textMuted} />}
-              onPress={onClear}
-              accessibilityLabel={t("dict.searchClear")}
-              size="sm"
-              testID="dict-clear"
-            />
-          ) : undefined
-        }
-        maxLength={100}
-        testID="dict-input"
-      />
-      <Button
-        label={t("dict.searchSubmit")}
-        size="sm"
-        icon={<Search size={16} color={theme.colors.onPrimary} />}
-        onPress={onSubmit}
-        disabled={!input.trim()}
-        fullWidth
-        testID="dict-submit"
-      />
+      <View onLayout={event => onInputHeight(event.nativeEvent.layout.height)}>
+        <Input
+          value={input}
+          onChangeText={onInputChange}
+          placeholder={t(langMode === "vi" ? "dict.searchPlaceholderVi" : "dict.searchPlaceholder")}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          onSubmitEditing={onSubmit}
+          rightSlot={
+            <View className="flex-row items-center gap-1">
+              {input ? (
+                <IconButton
+                  icon={<X size={18} color={theme.colors.textMuted} />}
+                  onPress={onClear}
+                  accessibilityLabel={t("dict.searchClear")}
+                  size="sm"
+                  testID="dict-clear"
+                />
+              ) : null}
+              <IconButton
+                icon={<Search size={18} color={hasText ? theme.colors.primary : theme.colors.textFaint} />}
+                onPress={onSubmit}
+                disabled={!hasText}
+                accessibilityLabel={t("dict.searchSubmit")}
+                size="sm"
+                testID="dict-submit"
+              />
+            </View>
+          }
+          maxLength={100}
+          testID="dict-input"
+        />
+      </View>
       <SegmentedControl
         options={[
           { value: "auto", label: t("dict.langAuto") },
@@ -97,47 +76,10 @@ export function DictionarySearchBar({
         <View className="flex-row">
           <Chip testID="dict-detected">
             {t("dict.detected", {
-              lang:
-                detectedInput === "ja"
-                  ? t("dict.detectedJa")
-                  : detectedInput === "vi"
-                    ? t("dict.detectedVi")
-                    : t("dict.detectedEnOrRomaji"),
+              lang: detectedInput === "ja" ? t("dict.detectedJa") : detectedInput === "vi" ? t("dict.detectedVi") : t("dict.detectedEnOrRomaji"),
             })}
           </Chip>
         </View>
-      ) : null}
-      {suggestions.length > 0 ? (
-        <Card padded={false} testID="dict-suggestions">
-          {suggestions.map((entry, index) => (
-            <Pressable
-              key={`${entry.hit.lexeme_id}-${entry.hit.surface_kind}-${index}`}
-              onPress={() => onPickSuggestion(entry.hit)}
-              accessibilityRole="button"
-              accessibilityLabel={entry.hit.surface}
-              testID={`dict-suggestion-${index}`}
-              className="min-h-[48px] flex-row items-center gap-2 px-3 py-2 active:opacity-85"
-            >
-              <Flag code="jp" size="sm" />
-              <AppText variant="body" weight="medium" numberOfLines={1}>
-                {entry.hit.surface}
-              </AppText>
-              {entry.hit.reading && entry.hit.reading !== entry.hit.surface ? (
-                <AppText variant="caption" numberOfLines={1}>
-                  {entry.hit.reading}
-                </AppText>
-              ) : null}
-              {entry.inflected ? (
-                <Chip testID="dict-suggestion-inflected">{t("dict.deinflectChip")}</Chip>
-              ) : null}
-              {posLabel(entry.hit.pos) ? (
-                <View className="ml-auto">
-                  <Chip>{posLabel(entry.hit.pos)}</Chip>
-                </View>
-              ) : null}
-            </Pressable>
-          ))}
-        </Card>
       ) : null}
     </View>
   );

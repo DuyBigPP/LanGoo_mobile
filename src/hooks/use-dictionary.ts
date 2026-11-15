@@ -6,6 +6,7 @@ import {
   fetchKanji,
   fetchLexemeSenses,
   fetchReverseLookup,
+  fetchReverseSuggestions,
   fetchSearchHistory,
   fetchSenseDetail,
   fetchSenseLinks,
@@ -136,6 +137,17 @@ export function useDictionarySuggestions(
     queryKey: ["dictionary", "suggestions", q, lang],
     queryFn: () => fetchDictionarySuggestions({ q, lang }),
     enabled: enabled && q.length > 0,
+    staleTime: TEN_MINUTES,
+  });
+}
+
+/** Gợi ý tra ngược Việt → Nhật khi đang gõ (từ 2 ký tự). */
+export function useReverseSuggestions(query: string, limit: number, enabled: boolean) {
+  const q = query.trim();
+  return useQuery({
+    queryKey: ["dictionary", "suggestions-reverse", q, limit],
+    queryFn: () => fetchReverseSuggestions(q, limit),
+    enabled: enabled && q.length >= 2,
     staleTime: TEN_MINUTES,
   });
 }

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchSrsStats } from "@/api/srs";
-import { fetchMeStats } from "@/api/stats";
+import { fetchActivity, fetchMeStats } from "@/api/stats";
 import { useAuth } from "@/contexts/AuthContext";
 
 export const statsKeys = {
@@ -24,6 +24,17 @@ export function useSrsStatsQuery() {
   return useQuery({
     queryKey: statsKeys.srs,
     queryFn: fetchSrsStats,
+    enabled: authenticated,
+    staleTime: 60_000,
+  });
+}
+
+export function useActivityQuery() {
+  const authenticated = useAuth().status === "authenticated";
+  const year = new Date().getFullYear();
+  return useQuery({
+    queryKey: [...statsKeys.me, "activity", year] as const,
+    queryFn: () => fetchActivity(year),
     enabled: authenticated,
     staleTime: 60_000,
   });
