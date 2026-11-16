@@ -101,17 +101,14 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
         contentClassName="justify-center gap-4 py-7"
         testID="login-screen"
       >
-        {/* Đầu màn: thương hiệu + dòng giới thiệu ngắn */}
-        <View className="items-center gap-1">
+        {/* Đầu màn: logo (như web AuthLayout) */}
+        <View className="items-center">
           <Image
             source={require("../../../assets/logo.png")}
             className="h-[60px] w-40"
             resizeMode="contain"
             accessibilityLabel="Langoo"
           />
-          <AppText variant="body" color="muted" center>
-            {t("auth.brandSubtitle")}
-          </AppText>
         </View>
 
         <Card className="gap-3">

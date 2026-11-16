@@ -2,7 +2,6 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createProfile,
-  deleteProfile,
   fetchProfiles,
   fetchSettings,
   updateProfile,
@@ -56,16 +55,6 @@ export function useUpdateProfileMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.profiles });
       void queryClient.invalidateQueries({ queryKey: queryKeys.settings });
-    },
-  });
-}
-
-export function useDeleteProfileMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: deleteProfile,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.profiles });
     },
   });
 }

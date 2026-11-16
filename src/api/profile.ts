@@ -2,7 +2,6 @@ import { api } from "@/api/client";
 import { sessionCache } from "@/lib/session-cache";
 import type {
   CreateProfileDto,
-  DeletedResponseDto,
   ProfileDto,
   ProfileListDto,
   SettingsDto,
@@ -24,11 +23,6 @@ export async function createProfile(dto: CreateProfileDto): Promise<ProfileDto> 
 
 export async function updateProfile(id: string, dto: UpdateProfileDto): Promise<ProfileDto> {
   const { data } = await api.patch<ProfileDto>(`/v1/profiles/${id}`, dto);
-  return data;
-}
-
-export async function deleteProfile(id: string): Promise<DeletedResponseDto> {
-  const { data } = await api.delete<DeletedResponseDto>(`/v1/profiles/${id}`);
   return data;
 }
 
