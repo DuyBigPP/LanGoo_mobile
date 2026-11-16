@@ -1,11 +1,11 @@
 import * as React from "react";
 import { Pressable, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { Plus } from "lucide-react-native";
-import { ApiError } from "@/api/client";
-import { AppText, Button, Card, Chip, EmptyState, Screen, SectionHeader, SegmentedControl, Skeleton, useToast } from "@/components/ui";
+import { Eye, Plus } from "lucide-react-native";
+import { AddDeckSheet, DeckPreviewSheet } from "@/components/collections/DeckSheets";
+import { AppText, Button, Card, Chip, EmptyState, Screen, SectionHeader, SegmentedControl, Skeleton } from "@/components/ui";
 import { STUDY_LANGUAGE_ID } from "@/config/env";
-import { useCloneDeckMutation, useDecksQuery } from "@/hooks/use-collections";
+import { useDecksQuery } from "@/hooks/use-collections";
 import { useSpeak } from "@/hooks/use-speech";
 import { useT } from "@/i18n";
 import { alphabetGroups, type AlphabetScript } from "@/lib/alphabets";
@@ -16,29 +16,13 @@ import type { DeckDto } from "@/types/api";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Library">;
 
-/** Thư viện (như web /library): bảng chữ Hiragana/Katakana bấm để nghe + bộ từ mẫu thêm thành sổ tay. */
+/** Thư viện (như web /library): bảng chữ Hiragana/Katakana bấm để nghe + bộ từ mẫu (xem trước, thêm thành sổ mới hoặc gộp vào sổ có sẵn). */
 export function LibraryScreen({ navigation }: Props) {
   const t = useT();
   const theme = useTheme();
-  const { show } = useToast();
   const decks = useDecksQuery(STUDY_LANGUAGE_ID);
-  const clone = useCloneDeckMutation();
-  const [cloningId, setCloningId] = React.useState<string | null>(null);
-
-  const addDeck = (deck: DeckDto) => {
-    setCloningId(deck.id);
-    clone.mutate(
-      { deck_id: deck.id },
-      {
-        onSuccess: collection => {
-          show(t("library.added"), { type: "success" });
-          navigation.replace("CollectionDetail", { collectionId: collection.id, name: collection.name });
-        },
-        onError: error => show(ApiError.from(error).message, { type: "error" }),
-        onSettled: () => setCloningId(null),
-      },
-    );
-  };
+  const [previewing, setPreviewing] = React.useState<DeckDto | null>(null);
+  const [adding, setAdding] = React.useState<DeckDto | null>(null);
 
   return (
     <Screen
@@ -71,14 +55,22 @@ export function LibraryScreen({ navigation }: Props) {
               </View>
               {deck.description ? <AppText variant="caption">{deck.description}</AppText> : null}
               <View className="flex-row items-center justify-between gap-2">
-                <AppText variant="caption">{t("library.wordCount", { count: formatNumber(deck.item_count) })}</AppText>
+                <AppText variant="caption" className="flex-1">
+                  {t("library.wordCount", { count: formatNumber(deck.item_count) })}
+                </AppText>
+                <Button
+                  label={t("library.preview")}
+                  variant="ghost"
+                  size="sm"
+                  icon={<Eye size={16} color={theme.colors.text} />}
+                  onPress={() => setPreviewing(deck)}
+                  testID={`deck-preview-${deck.slug}`}
+                />
                 <Button
                   label={t("library.add")}
                   size="sm"
                   icon={<Plus size={16} color={theme.colors.onPrimary} />}
-                  onPress={() => addDeck(deck)}
-                  loading={cloningId === deck.id}
-                  disabled={cloningId !== null}
+                  onPress={() => setAdding(deck)}
                   testID={`deck-add-${deck.slug}`}
                 />
               </View>
@@ -86,6 +78,9 @@ export function LibraryScreen({ navigation }: Props) {
           ))
         )}
       </View>
+
+      <DeckPreviewSheet deck={previewing} onClose={() => setPreviewing(null)} />
+      <AddDeckSheet deck={adding} onClose={() => setAdding(null)} />
     </Screen>
   );
 }

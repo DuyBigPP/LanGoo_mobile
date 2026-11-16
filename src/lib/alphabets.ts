@@ -21,7 +21,6 @@ export interface AlphabetGroup {
 
 export type AlphabetScript = "latin" | "hiragana" | "katakana"
 
-export const ALPHABET_SCRIPTS: AlphabetScript[] = ["latin", "hiragana", "katakana"]
 
 /** Hàng = "kana cách nhau bởi dấu cách | romaji tương ứng"; "-" = ô trống */
 const BASIC = [

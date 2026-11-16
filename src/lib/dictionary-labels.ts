@@ -58,17 +58,6 @@ export function formKindLabel(kind: string | null | undefined): string | null {
   return key ? translate(key) : kind
 }
 
-const ITEM_STATUS_KEYS: Record<string, string> = {
-  learning: "labels.itemStatus.learning",
-  paused: "labels.itemStatus.paused",
-  known: "labels.itemStatus.known",
-}
-
-export function itemStatusLabel(status: string | null | undefined): string {
-  if (!status) return translate("labels.itemStatus.learning")
-  const key = ITEM_STATUS_KEYS[status.toLowerCase()]
-  return key ? translate(key) : status
-}
 
 const COLLECTION_KIND_KEYS: Record<string, string> = {
   personal: "labels.collectionKind.personal",

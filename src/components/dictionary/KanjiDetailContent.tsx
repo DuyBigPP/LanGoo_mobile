@@ -116,7 +116,7 @@ export function KanjiDetailContent({ literal, onSearchWords }: KanjiDetailConten
       {/* Thứ tự nét — component tự ẩn nếu không có dữ liệu */}
       <KanjiStrokePlayer literal={data.literal} />
       <Button
-        label={t("dict.writeOpen")}
+        label={t("dict.writePractice")}
         variant="outline"
         size="sm"
         icon={<PenLine size={16} color={theme.colors.text} />}

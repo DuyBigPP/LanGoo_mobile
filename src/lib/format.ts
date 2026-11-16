@@ -23,14 +23,6 @@ export function formatRelativeTime(iso: string): string {
   }
 }
 
-export function formatDateTime(iso: string): string {
-  try {
-    return format(new Date(iso), "dd/MM/yyyy HH:mm");
-  } catch {
-    return "";
-  }
-}
-
 export function formatDate(iso: string): string {
   try {
     return format(new Date(iso), "dd/MM/yyyy");

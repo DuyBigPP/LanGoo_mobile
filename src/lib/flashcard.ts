@@ -26,12 +26,3 @@ export function pickWordHit(
   const sameText = hits.filter(hit => hit.surface === text);
   return sameText.find(hit => reading && hit.reading === reading) ?? sameText[0] ?? null;
 }
-
-/**
- * Tiến độ phiên flashcard. Thẻ đã chấm bị gỡ khỏi hàng đợi, nên tổng số thẻ
- * = đã chấm + còn lại (không lấy riêng độ dài hàng đợi, kẻo mẫu số tụt dần).
- */
-export function flashcardProgress(answered: number, remaining: number): { total: number; ratio: number } {
-  const total = answered + remaining;
-  return { total, ratio: total > 0 ? answered / total : 0 };
-}

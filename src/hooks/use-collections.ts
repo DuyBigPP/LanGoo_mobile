@@ -6,8 +6,10 @@ import {
   deleteCollectionItem,
   fetchCollection,
   fetchCollectionItems,
+  appendFromDeck,
   cloneFromDeck,
   fetchCollections,
+  fetchDeckPreview,
   fetchDecks,
   fetchSavedSenses,
   updateCollection,
@@ -170,20 +172,41 @@ export function useDeleteItemMutation(collectionId: string) {
   });
 }
 
+/** Chép bộ mẫu xong: sổ tay, dấu "Đã lưu" và hàng đợi học đều đổi. `["collections"]` gồm cả chi tiết + từ của sổ. */
+const invalidateAfterDeckCopy = (queryClient: ReturnType<typeof useQueryClient>) => () => {
+  for (const key of [["collections"], ["saved-senses"], ["srs"], ["srs-stats"]]) {
+    void queryClient.invalidateQueries({ queryKey: key });
+  }
+};
+
 export function useDecksQuery(languageId: number) {
   return useQuery({ queryKey: ["decks", languageId], queryFn: () => fetchDecks(languageId), staleTime: 5 * 60_000 });
+}
+
+export function useDeckPreviewQuery(deckId: string | null) {
+  return useInfiniteQuery({
+    queryKey: ["decks", deckId, "preview"],
+    queryFn: ({ pageParam }) => fetchDeckPreview(deckId as string, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: lastPage => lastPage.next_cursor,
+    enabled: Boolean(deckId),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useAppendDeckMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { collectionId: string; deckId: string }) => appendFromDeck(input.collectionId, input.deckId),
+    onSuccess: invalidateAfterDeckCopy(queryClient),
+  });
 }
 
 export function useCloneDeckMutation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: cloneFromDeck,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: collectionKeys.list });
-      void queryClient.invalidateQueries({ queryKey: ["saved-senses"] });
-      void queryClient.invalidateQueries({ queryKey: ["srs"] });
-      void queryClient.invalidateQueries({ queryKey: ["srs-stats"] });
-    },
+    onSuccess: invalidateAfterDeckCopy(queryClient),
   });
 }
 

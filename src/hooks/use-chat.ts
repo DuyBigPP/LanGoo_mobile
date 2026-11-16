@@ -5,7 +5,6 @@ import {
   archiveChatSession,
   createChatSession,
   fetchChatMessages,
-  fetchChatSession,
   fetchChatSessions,
   fetchChatUsage,
   streamChatMessage,
@@ -31,15 +30,6 @@ export function useChatSessionsQuery() {
     enabled: authenticated,
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.next_cursor,
-    staleTime: 15_000,
-  });
-}
-
-export function useChatSessionQuery(id: string | null) {
-  return useQuery({
-    queryKey: chatKeys.session(id ?? "none"),
-    queryFn: () => fetchChatSession(id as string),
-    enabled: Boolean(id),
     staleTime: 15_000,
   });
 }

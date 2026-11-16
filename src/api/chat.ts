@@ -32,11 +32,6 @@ export async function fetchChatSessions(
   return data;
 }
 
-export async function fetchChatSession(id: string): Promise<ChatSessionDto> {
-  const { data } = await api.get<ChatSessionDto>(`/v1/chat/sessions/${id}`);
-  return data;
-}
-
 export async function updateChatSession(
   id: string,
   dto: UpdateChatSessionDto,
@@ -57,17 +52,6 @@ export async function fetchChatMessages(
   const { data } = await api.get<ChatMessageListDto>(`/v1/chat/sessions/${id}/messages`, {
     params: { limit: params.limit ?? 100, cursor: params.cursor ?? undefined },
   });
-  return data;
-}
-
-export async function sendChatMessage(
-  id: string,
-  dto: SendChatMessageDto,
-): Promise<SendChatMessageResultDto> {
-  const { data } = await api.post<SendChatMessageResultDto>(
-    `/v1/chat/sessions/${id}/messages`,
-    dto,
-  );
   return data;
 }
 

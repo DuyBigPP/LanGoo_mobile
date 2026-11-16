@@ -17,7 +17,6 @@ import {
   Button,
   Card,
   Chip,
-  Dialog,
   Divider,
   ListRow,
   ProgressBar,
@@ -57,7 +56,6 @@ export function ProfileScreen() {
   const meStats = useMeStatsQuery();
   const activity = useActivityQuery();
 
-  const [logoutOpen, setLogoutOpen] = React.useState(false);
 
   const srs = srsStats.data;
   const me = meStats.data;
@@ -77,7 +75,6 @@ export function ProfileScreen() {
       : null;
 
   const handleLogout = async () => {
-    setLogoutOpen(false);
     await logout();
     show(t("account.loggedOut"), { type: "success" });
   };
@@ -155,7 +152,7 @@ export function ProfileScreen() {
             variant="outline"
             size="sm"
             icon={<LogOut size={16} color={theme.colors.danger} />}
-            onPress={() => setLogoutOpen(true)}
+            onPress={() => void handleLogout()}
             testID="profile-logout"
           />
         </View>
@@ -302,19 +299,6 @@ export function ProfileScreen() {
         />
       </Card>
 
-      {/* Hộp thoại xác nhận đăng xuất */}
-      <Dialog
-        visible={logoutOpen}
-        onClose={() => setLogoutOpen(false)}
-        title={t("account.logout")}
-        testID="profile-logout-dialog"
-        actions={[
-          { label: t("common.cancel"), variant: "outline", onPress: () => setLogoutOpen(false) },
-          { label: t("account.logout"), variant: "danger", onPress: () => void handleLogout() },
-        ]}
-      >
-        <AppText variant="body">{t("account.logoutConfirm")}</AppText>
-      </Dialog>
     </Screen>
   );
 }

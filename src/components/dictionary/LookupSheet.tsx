@@ -14,6 +14,7 @@ import {
   IconButton,
   Skeleton,
 } from "@/components/ui";
+import { useSavedSense } from "@/hooks/use-collections";
 import { useDictionarySearch, useKanji, useLexemeSenses } from "@/hooks/use-dictionary";
 import { useFurigana, useFuriganaPreference } from "@/hooks/use-furigana";
 import { useTranslation } from "@/hooks/use-translation";
@@ -291,6 +292,7 @@ function LookupResultRow({ hit, index, onOpen, onAdd }: LookupResultRowProps) {
   const first =
     senses.data?.data.find(sense => sense.is_primary) ?? senses.data?.data[0] ?? null;
   const gloss = first?.gloss_vi ?? first?.gloss_en ?? first?.definition ?? null;
+  const saved = useSavedSense(first?.sense_id);
 
   return (
     <Card onPress={onOpen} testID={`lookup-result-${index}`} className="gap-1 p-3">
@@ -306,7 +308,7 @@ function LookupResultRow({ hit, index, onOpen, onAdd }: LookupResultRowProps) {
           <View className="flex-1" />
         )}
         <Button
-          label={t("dict.lookupAdd")}
+          label={t(saved ? "dict.savedToCollection" : "dict.lookupAdd")}
           variant="ghost"
           size="sm"
           disabled={!first}

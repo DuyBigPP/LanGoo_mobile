@@ -5,6 +5,7 @@ import type {
   CollectionListResponseDto,
   CreateCollectionDto,
   DeckDto,
+  DeckPreviewResponseDto,
   CreateItemDto,
   DeletedResponseDto,
   ItemListResponseDto,
@@ -85,8 +86,23 @@ export async function fetchDecks(languageId: number): Promise<{ data: DeckDto[] 
 }
 
 /** Sao chép bộ mẫu thành sổ tay mới — bộ lớn chép lâu nên chờ tới 90s. */
-export async function cloneFromDeck(dto: { deck_id: string }): Promise<CollectionDto> {
-  const { data } = await api.post<CollectionDto>("/v1/collections/from-deck", dto, { timeout: 90_000 });
+export async function fetchDeckPreview(deckId: string, cursor: string | null): Promise<DeckPreviewResponseDto> {
+  const { data } = await api.get<DeckPreviewResponseDto>(`/v1/collections/decks/${deckId}`, { params: { limit: 50, cursor: cursor ?? undefined } });
+  return data;
+}
+
+/** Bộ lớn chép lâu nên chờ tới 90s (cả tạo sổ mới lẫn gộp vào sổ có sẵn). */
+const DECK_COPY_TIMEOUT_MS = 90_000;
+
+/** Sao chép bộ mẫu thành sổ tay mới. */
+export async function cloneFromDeck(dto: { deck_id: string; name?: string }): Promise<CollectionDto> {
+  const { data } = await api.post<CollectionDto>("/v1/collections/from-deck", dto, { timeout: DECK_COPY_TIMEOUT_MS });
+  return data;
+}
+
+/** Nối bộ mẫu vào cuối sổ có sẵn — máy chủ tự bỏ qua từ đã có. */
+export async function appendFromDeck(collectionId: string, deckId: string): Promise<{ added: number; skipped: number }> {
+  const { data } = await api.post<{ added: number; skipped: number }>(`/v1/collections/${collectionId}/from-deck`, { deck_id: deckId }, { timeout: DECK_COPY_TIMEOUT_MS });
   return data;
 }
 

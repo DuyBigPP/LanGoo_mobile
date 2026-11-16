@@ -29,7 +29,6 @@ interface TtsModule {
 
 let tts: TtsModule | null = null;
 try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const module = require("react-native-tts");
   tts = (module?.default ?? module ?? null) as TtsModule | null;
 } catch {
@@ -61,12 +60,6 @@ export async function ensureTtsEngine(): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-export function toSpeechLang(code: string | null | undefined): SpeechLang | null {
-  if (!code) return null;
-  const normalized = code === "zh" || code === "zh-CN" ? "zh-Hans" : code;
-  return normalized in BCP47 ? (normalized as SpeechLang) : null;
 }
 
 /** Đọc to văn bản sau khi chắc chắn máy có engine; trả false nếu không đọc được. */

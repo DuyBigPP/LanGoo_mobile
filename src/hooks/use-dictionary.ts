@@ -50,20 +50,6 @@ export function useDictionarySearch(
   });
 }
 
-/** Tra nhanh ẩn danh (không ghi lịch sử) — dùng cho fallback trong cụm bôi đen. */
-export function useDictionarySearchAnon(
-  params: { q: string; lang: QueryLang | null },
-  enabled: boolean,
-) {
-  const q = params.q.trim();
-  return useQuery({
-    queryKey: ["dictionary", "search-anon", q, params.lang],
-    queryFn: () => searchDictionaryAnon({ q, lang: params.lang ?? undefined }),
-    enabled: enabled && q.length > 0,
-    staleTime: TEN_MINUTES,
-  });
-}
-
 export interface DeinflectionSearch {
   /** Các thể gốc ứng viên đang thử (đã chuẩn hoá) */
   candidates: string[];

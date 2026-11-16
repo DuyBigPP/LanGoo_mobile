@@ -9,7 +9,7 @@
  * Kết quả cache trong AsyncStorage để đỡ gọi lại.
  */
 
-import { getJson, removeKey, setJson } from "./storage";
+import { getJson, setJson } from "./storage";
 
 export type TranslateLang = "en" | "ja" | "vi";
 export type TranslateSource = TranslateLang | "auto";
@@ -22,8 +22,6 @@ export interface TranslateResult {
   detected: TranslateLang | null;
   cached?: boolean;
 }
-
-export const TRANSLATE_LANGS: TranslateLang[] = ["en", "ja", "vi"];
 
 // ===== Cache AsyncStorage =====
 
@@ -51,7 +49,8 @@ function persistCache(): void {
   if (memoryCache) void setJson(CACHE_KEY, memoryCache);
 }
 
-/** djb2 — đủ tốt để làm khoá cache */
+/** djb2 — đủ tốt để làm khoá cache (băm cần phép toán bit) */
+/* eslint-disable no-bitwise */
 function hash(input: string): string {
   let value = 5381;
   for (let index = 0; index < input.length; index += 1) {
@@ -59,6 +58,7 @@ function hash(input: string): string {
   }
   return (value >>> 0).toString(36);
 }
+/* eslint-enable no-bitwise */
 
 function cacheKey(text: string, from: TranslateSource, to: TranslateLang): string {
   return `${from}|${to}|${hash(text)}`;
@@ -96,11 +96,6 @@ async function saveCache(
       .forEach(([key]) => delete map[key]);
   }
   persistCache();
-}
-
-export function clearTranslateCache(): void {
-  memoryCache = {};
-  void removeKey(CACHE_KEY);
 }
 
 // ===== 1. Google gtx =====

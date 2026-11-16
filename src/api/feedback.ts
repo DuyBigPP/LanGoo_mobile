@@ -2,12 +2,8 @@ import { api } from "@/api/client";
 import type { CreateFeedbackDto, FeedbackDto, MyFeedbackListDto } from "@/types/api";
 
 const MAX_FILES = 3;
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export const FEEDBACK_FILE_RULES = { MAX_FILES, MAX_FILE_BYTES, ACCEPTED_TYPES };
-
-/** Gửi góp ý (text + tối đa 3 ảnh ≤5MB, JPEG/PNG/WebP). */
+/** Gửi góp ý (text + tối đa 3 ảnh). */
 export async function createFeedback(dto: CreateFeedbackDto): Promise<FeedbackDto> {
   const form = new FormData();
   form.append("category", dto.category);

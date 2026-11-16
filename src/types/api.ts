@@ -1,3 +1,5 @@
+import type { ImageContractDto } from "@/types/dictionary";
+
 /**
  * DTO mirror Swagger backend (snake_case giữ nguyên như API).
  * App Nhật-only: chỉ khai báo những gì app dùng.
@@ -114,6 +116,12 @@ export interface DeckDto {
   item_count: number;
 }
 
+export interface DeckPreviewResponseDto {
+  items: { position: number; lemma: string; reading: string | null; pos: string | null; meaning_vi: string }[];
+  /** position cuối của trang (chuỗi số) */
+  next_cursor: string | null;
+}
+
 export interface CollectionListResponseDto {
   data: CollectionDto[];
   next_cursor: string | null;
@@ -203,6 +211,8 @@ export interface DueItemDto {
   due_at: string;
   meaning_source: string;
   is_machine_generated: boolean;
+  /** Ảnh minh hoạ đã duyệt của nghĩa (có thể null) */
+  image?: ImageContractDto | null;
 }
 
 export interface DueCountsDto {
