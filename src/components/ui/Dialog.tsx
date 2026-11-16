@@ -1,5 +1,5 @@
 import React from "react";
-import { BackHandler, View } from "react-native";
+import { BackHandler, View, useWindowDimensions } from "react-native";
 import {
   Dialog as ReusablesDialog,
   DialogContent,
@@ -29,6 +29,9 @@ export interface DialogProps {
  * Chạm nền tối / nút X để đóng; nút Back của Android cũng đóng (Dialog Reusables không phải Modal gốc).
  */
 export function Dialog({ visible, onClose, title, children, actions, testID }: DialogProps) {
+  // Lớp bọc hoạt ảnh của overlay co theo nội dung -> `w-[90%]` không có gì để tính theo (tràn sát mép).
+  // Lấy bề rộng theo màn hình: chừa lề 16px mỗi bên, tối đa 420px.
+  const { width } = useWindowDimensions();
   React.useEffect(() => {
     if (!visible) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -40,7 +43,7 @@ export function Dialog({ visible, onClose, title, children, actions, testID }: D
 
   return (
     <ReusablesDialog open={visible} onOpenChange={open => (open ? undefined : onClose())}>
-      <DialogContent testID={testID} className="w-[90%] max-w-[420px] gap-2 rounded-2xl bg-card-elevated p-4">
+      <DialogContent testID={testID} style={{ width: Math.min(width - 32, 420) }} className="gap-2 rounded-2xl bg-card-elevated p-4">
         <DialogHeader className="pr-8">
           <DialogTitle className="text-left text-base leading-snug">{title ?? ""}</DialogTitle>
         </DialogHeader>

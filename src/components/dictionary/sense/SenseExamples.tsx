@@ -69,12 +69,12 @@ function ExampleSentence({
   return (
     <>
       <LookupText text={chars.slice(0, range.start).join("")} onLookup={onLookup} />
-      <AppText testID="example-target" weight="semibold" className="text-brand">
-        <LookupText
-          text={chars.slice(range.start, range.end).join("")}
-          onLookup={(char, index) => onLookup(char, range.start + index)}
-        />
-      </AppText>
+      <LookupText
+        text={chars.slice(range.start, range.end).join("")}
+        onLookup={(char, index) => onLookup(char, range.start + index)}
+        className="font-semibold text-brand"
+        testID="example-target"
+      />
       <LookupText
         text={chars.slice(range.end).join("")}
         onLookup={(char, index) => onLookup(char, range.end + index)}

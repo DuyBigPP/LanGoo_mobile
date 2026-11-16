@@ -15,7 +15,7 @@ import { useDeinflectionSearch, useDictionarySearch, useDictionarySuggestions, u
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/i18n";
 import { searchHitPresentation } from "@/lib/search-hit-presentation";
-import { detectLang, isSingleKanji, type LangMode } from "@/lib/lang";
+import { detectLang, isReverseQuery, isSingleKanji } from "@/lib/lang";
 import type { MainTabParamList, RootStackParamList } from "@/navigation/types";
 import { useTheme } from "@/theme";
 import type { SearchHitDto } from "@/types/dictionary";
@@ -45,8 +45,6 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
   const [submitted, setSubmitted] = React.useState((paramQ ?? "").trim());
   const [debounced, setDebounced] = React.useState((paramQ ?? "").trim());
   const [tab, setTab] = React.useState("results");
-  // Chế độ ngôn ngữ ô tra: tự động / Nhật / Việt (app chỉ học tiếng Nhật -> không có "en")
-  const [langMode, setLangMode] = React.useState<LangMode>("auto");
   const [handwritingOpen, setHandwritingOpen] = React.useState(false);
   // Số dòng lịch sử đang hiện (cuộn vô hạn — tăng dần theo HISTORY_CHUNK)
   const [historyVisible, setHistoryVisible] = React.useState(HISTORY_CHUNK);
@@ -68,13 +66,11 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
     return () => clearTimeout(timer);
   }, [input]);
 
-  /** Tra ngược Việt → Nhật: chọn tay "Việt" hoặc tự nhận diện có dấu tiếng Việt (như web). */
-  const isReverseFor = (q: string) =>
-    langMode === "vi" || (langMode === "auto" && detectLang(q) === "vi");
-  const isReverse = isReverseFor(submitted);
+  /** Có dấu tiếng Việt -> chắc chắn tra ngược, khỏi tra tiếng Nhật. */
+  const submittedVi = detectLang(submitted) === "vi";
 
   const suggestionEligible = suggestOpen && tab === "results" && debounced.length > 0 && debounced !== submitted;
-  const typingVi = isReverseFor(debounced);
+  const typingVi = detectLang(debounced) === "vi";
   const suggestions = useDictionarySuggestions({ q: debounced, lang: "ja" }, suggestionEligible && !typingVi);
   const directItems = React.useMemo(() => suggestions.data?.data ?? [], [suggestions.data]);
   const directHasExact = directItems.some(hit => hit.is_exact);
@@ -84,23 +80,21 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
     suggestionEligible && !typingVi && suggestions.isSuccess && !directHasExact,
   );
   // Tiếng Việt gõ không dấu ("hoc sinh") bị nhận là Latin: tra xuôi không ra gì thì thử gợi ý tiếng Việt
-  const latinFallback =
-    langMode === "auto" && detectLang(debounced) === "en" && suggestions.isSuccess && directItems.length === 0;
-  const viSuggest = typingVi || latinFallback;
+  const viSuggest = isReverseQuery(debounced, suggestions.isSuccess && directItems.length === 0);
   const reverseSuggest = useReverseSuggestions(debounced, SUGGESTION_LIMIT, suggestionEligible && viSuggest);
 
   const search = useDictionarySearch(
     { q: submitted, lang: "ja" },
-    tab === "results" && submitted.length > 0 && !isReverse,
+    tab === "results" && submitted.length > 0 && !submittedVi,
   );
   const pages = React.useMemo(() => search.data?.pages ?? [], [search.data]);
   const allHits = React.useMemo(() => pages.flatMap(page => page.data), [pages]);
 
-  // Không khớp từ điển -> thử thể gốc, vẫn không có mới fallback dịch
-  const noHits = submitted.length > 0 && !isReverse && search.isSuccess && allHits.length === 0;
+  // Không khớp từ điển -> thử thể gốc; vẫn không có thì chữ Latin chuyển sang tra ngược, còn lại dịch máy
+  const noHits = submitted.length > 0 && !submittedVi && search.isSuccess && allHits.length === 0;
   const deinflectSearch = useDeinflectionSearch(
     submitted,
-    tab === "results" && !isReverse && search.isSuccess,
+    tab === "results" && !submittedVi && search.isSuccess,
   );
   // Thể gốc đưa thẳng lên đầu kết quả (không tách mục riêng)
   const deinflectHit = deinflectSearch.hit;
@@ -108,7 +102,9 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
     deinflectHit && !allHits.some(hit => hit.lexeme_id === deinflectHit.lexeme_id)
       ? [deinflectHit, ...allHits]
       : allHits;
-  const showTranslation = noHits && displayHits.length === 0 && deinflectSearch.done;
+  const jaFoundNothing = noHits && displayHits.length === 0 && deinflectSearch.done;
+  const isReverse = isReverseQuery(submitted, jaFoundNothing);
+  const showTranslation = jaFoundNothing && !isReverse;
 
   const history = useSearchHistory(tab === "history");
   const historyItems = React.useMemo(() => history.data?.data ?? [], [history.data]);
@@ -161,10 +157,7 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
         primary: hit.text,
         secondary: [hit.vi, hit.via_lemma].filter(Boolean).join(" · ") || null,
         // Endpoint không trả lexeme tiếng Nhật -> tra theo mặt chữ
-        onPick: () => {
-          setLangMode("ja");
-          runSearch(hit.text);
-        },
+        onPick: () => runSearch(hit.text),
       }))
     : [
         ...directItems.map(hit => ({ hit, inflected: false })),
@@ -202,8 +195,6 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
         }}
         onClear={handleClear}
         onSubmit={() => runSearch(input)}
-        langMode={langMode}
-        onLangModeChange={setLangMode}
         detectedInput={detectLang(input)}
         onInputHeight={setInputHeight}
       />
@@ -276,10 +267,7 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
               </AppText>
               <ReverseResults
                 query={submitted}
-                onPickJa={text => {
-                  setLangMode("ja");
-                  runSearch(text);
-                }}
+                onPickJa={runSearch}
               />
             </>
           ) : (

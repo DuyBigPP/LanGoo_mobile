@@ -1,6 +1,6 @@
 import * as React from "react";
-import { ActivityIndicator, Share, View } from "react-native";
-import { ArrowRightLeft, Copy, Languages, Share2, X } from "lucide-react-native";
+import { ActivityIndicator, View } from "react-native";
+import { ArrowRightLeft, Copy, Languages, X } from "lucide-react-native";
 import {
   AppText,
   Button,
@@ -195,14 +195,6 @@ export function TranslateScreen() {
     show(t("common.copied"), { type: "success" });
   };
 
-  const handleShare = async () => {
-    if (!result?.text) return;
-    try {
-      await Share.share({ message: result.text });
-    } catch {
-      show(t("errors.generic"), { type: "error" });
-    }
-  };
 
   const sourceOptions: LangPickerOption[] = SOURCE_ORDER.map(value => ({
     value,
@@ -312,13 +304,6 @@ export function TranslateScreen() {
                     accessibilityLabel={t("translatePage.copy")}
                     size="sm"
                     testID="translate-copy"
-                  />
-                  <IconButton
-                    icon={<Share2 size={18} color={theme.colors.primary} />}
-                    onPress={() => void handleShare()}
-                    accessibilityLabel={t("common.share")}
-                    size="sm"
-                    testID="translate-share"
                   />
                 </View>
               ) : null}

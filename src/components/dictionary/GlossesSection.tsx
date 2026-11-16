@@ -55,11 +55,7 @@ export function GlossesSection({ glosses, onReport }: GlossesSectionProps) {
                     </AppText>
                   ) : null}
                 </View>
-                {gloss.detail ? (
-                  <AppText variant="caption" selectable>
-                    {gloss.detail}
-                  </AppText>
-                ) : null}
+                {/* Không hiện `gloss.detail`: đó là siêu dữ liệu nội bộ của pipeline dịch máy (model, batch…), như web */}
               </View>
               {/* Loa đọc từng gloss theo ngôn ngữ của gloss (như bản web) */}
               {speakLang ? <SpeakButton text={gloss.text} lang={speakLang} size="sm" /> : null}

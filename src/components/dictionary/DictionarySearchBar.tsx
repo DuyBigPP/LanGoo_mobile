@@ -1,9 +1,9 @@
 import React from "react";
 import { View } from "react-native";
 import { Search, X } from "lucide-react-native";
-import { Chip, IconButton, Input, SegmentedControl } from "@/components/ui";
+import { Chip, IconButton, Input } from "@/components/ui";
 import { useT } from "@/i18n";
-import type { detectLang, LangMode } from "@/lib/lang";
+import type { detectLang } from "@/lib/lang";
 import { useTheme } from "@/theme";
 
 export interface DictionarySearchBarProps {
@@ -11,16 +11,14 @@ export interface DictionarySearchBarProps {
   onInputChange: (text: string) => void;
   onClear: () => void;
   onSubmit: () => void;
-  langMode: LangMode;
-  onLangModeChange: (mode: LangMode) => void;
-  /** Ngôn ngữ nhận diện từ ô nhập (chỉ hiện khi ở chế độ tự động). */
+  /** Ngôn ngữ nhận diện từ ô nhập — app tự chọn tra xuôi/ngược, không có ô chọn tay. */
   detectedInput: ReturnType<typeof detectLang> | null;
   /** Chiều cao ô tra — màn cha dùng để đặt danh sách gợi ý ngay bên dưới. */
   onInputHeight: (height: number) => void;
 }
 
-/** Ô tra (nút xoá + nút tra nằm trong ô, như web) + chế độ ngôn ngữ + chip nhận diện. */
-export function DictionarySearchBar({ input, onInputChange, onClear, onSubmit, langMode, onLangModeChange, detectedInput, onInputHeight }: DictionarySearchBarProps) {
+/** Ô tra (nút xoá + nút tra nằm trong ô, như web) + chip ngôn ngữ nhận diện. */
+export function DictionarySearchBar({ input, onInputChange, onClear, onSubmit, detectedInput, onInputHeight }: DictionarySearchBarProps) {
   const t = useT();
   const theme = useTheme();
   const hasText = input.trim().length > 0;
@@ -31,7 +29,7 @@ export function DictionarySearchBar({ input, onInputChange, onClear, onSubmit, l
         <Input
           value={input}
           onChangeText={onInputChange}
-          placeholder={t(langMode === "vi" ? "dict.searchPlaceholderVi" : "dict.searchPlaceholder")}
+          placeholder={t("dict.searchPlaceholder")}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
@@ -61,18 +59,8 @@ export function DictionarySearchBar({ input, onInputChange, onClear, onSubmit, l
           testID="dict-input"
         />
       </View>
-      <SegmentedControl
-        options={[
-          { value: "auto", label: t("dict.langAuto") },
-          { value: "ja", label: t("dict.langJa") },
-          { value: "vi", label: t("dict.langVi") },
-        ]}
-        value={langMode}
-        onChange={value => onLangModeChange(value === "ja" || value === "vi" ? value : "auto")}
-        testID="dict-lang-mode"
-      />
-      {/* Chế độ tự động: chip báo ngôn ngữ đã nhận diện (như web) */}
-      {langMode === "auto" && detectedInput ? (
+      {/* Chip báo ngôn ngữ đã nhận diện (như chế độ tự động của web) */}
+      {detectedInput ? (
         <View className="flex-row">
           <Chip testID="dict-detected">
             {t("dict.detected", {

@@ -51,16 +51,6 @@ export function normalizeSelection(raw: string): string {
     .trim()
 }
 
-/**
- * Chuẩn hoá truy vấn tra từ trước khi gọi API:
- * - NFKC (chữ Hán Kangxi radical, dấu tiếng Việt tách rời)
- * - bỏ dấu câu/ký hiệu ở hai đầu — nhận dạng giọng nói hay thêm dấu chấm cuối
- *   ("Cat." -> "Cat", "猫。" -> "猫"), gộp khoảng trắng giữa.
- */
-export function cleanSearchQuery(raw: string): string {
-  return normalizeSelection(raw)
-}
-
 /** Bôi đen này có đáng để tra không (không rỗng, không quá dài, có chữ) */
 export function isLookupable(text: string): boolean {
   const value = text.trim()
@@ -68,5 +58,12 @@ export function isLookupable(text: string): boolean {
   return LATIN_RE.test(value) || KANA_RE.test(value) || HAN_RE.test(value)
 }
 
-/** Các từ mẫu cho trạng thái rỗng của trang tra từ */
-export const SAMPLE_QUERIES = ["run", "book", "water", "猫", "学生", "食べる"]
+/**
+ * Tra ngược Việt → Nhật hay tra xuôi (app chỉ có Nhật/Việt nên không cho chọn tay):
+ * có dấu tiếng Việt -> tra ngược ngay; chữ Latin không dấu thường là romaji, chỉ khi tra tiếng Nhật
+ * không ra gì (`jaFoundNothing`) mới coi là tiếng Việt gõ không dấu ("hoc sinh") và tra ngược.
+ */
+export function isReverseQuery(query: string, jaFoundNothing: boolean): boolean {
+  const lang = detectLang(query)
+  return lang === "vi" || (lang === "en" && jaFoundNothing)
+}

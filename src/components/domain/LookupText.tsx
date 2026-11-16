@@ -6,6 +6,9 @@ export interface LookupTextProps {
   /** Gọi khi người dùng nhấn giữ một ký tự (index theo code point trong `text`). */
   onLookup: (char: string, index: number) => void;
   style?: StyleProp<TextStyle>;
+  /** Class cho cả đoạn (vd tô màu từ đang tra) — truyền thẳng vào đây, đừng bọc thêm Text bên ngoài. */
+  className?: string;
+  testID?: string;
 }
 
 /**
@@ -20,9 +23,17 @@ export interface LookupTextProps {
  * Không dùng AppText ở đây để câu chữ kế thừa style/màu của <Text> cha (nhờ vậy vẫn
  * giữ được highlight đỏ của đoạn target khi lồng vào nhau).
  */
-export function LookupText({ text, onLookup, style }: LookupTextProps) {
+const KEEP_CHILDREN_PRESSABLE = () => {};
+
+export function LookupText({ text, onLookup, style, className, testID }: LookupTextProps) {
+  // Đoạn rỗng (vd phần trước từ khoá khi từ đứng đầu câu) không vẽ: một Text rỗng có handler ở vị trí 0
+  // sẽ "cướp" cú chạm của ký tự đầu câu
+  if (!text) return null;
   return (
-    <Text style={style} selectable>
+    // Android: Text con lồng bên trong chỉ nhận chạm khi Text cha cũng "chạm được" -> onPress rỗng giữ cho
+    // onLongPress của từng ký tự hoạt động (thiếu nó thì nhấn giữ không làm gì)
+    // Đoạn tô màu cũng phải là chính Text này: bọc thêm một tầng Text nữa thì chữ con lại không nhận chạm
+    <Text style={style} className={className} testID={testID} selectable onPress={KEEP_CHILDREN_PRESSABLE} suppressHighlighting>
       {Array.from(text).map((char, index) => {
         // Khoảng trắng/xuống dòng: giữ nguyên, không gắn sự kiện (tra cũng vô nghĩa)
         if (/\s/.test(char)) {

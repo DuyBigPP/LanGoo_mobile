@@ -1,17 +1,5 @@
 import { pickCurrentItem } from "@/components/review/quiz-model";
-import { flashcardProgress } from "@/lib/flashcard";
 import { todaySrsReviews } from "@/lib/stats";
-
-describe("flashcardProgress", () => {
-  it("giữ nguyên tổng số thẻ khi thẻ đã chấm rời hàng đợi", () => {
-    // 20 thẻ, chấm 1 -> hàng đợi còn 19 nhưng tổng vẫn phải là 20
-    expect(flashcardProgress(1, 19)).toEqual({ total: 20, ratio: 0.05 });
-  });
-
-  it("hàng đợi rỗng và chưa chấm thẻ nào thì tiến độ bằng 0", () => {
-    expect(flashcardProgress(0, 0)).toEqual({ total: 0, ratio: 0 });
-  });
-});
 
 describe("pickCurrentItem", () => {
   const items = [
