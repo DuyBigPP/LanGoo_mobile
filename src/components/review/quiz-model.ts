@@ -63,3 +63,18 @@ export function pickCurrentItem<T extends { id: string; answered: boolean }>(
   const held = heldId ? items.find(item => item.id === heldId) : undefined;
   return held ?? items.find(item => !item.answered && !skipped.has(item.id)) ?? null;
 }
+
+/** Sàn chung của máy chủ: 2 từ hợp lệ. Chỉ là gợi ý — máy chủ mới là nơi kiểm nguồn (ghép cặp cần 4 từ/câu). */
+export const QUIZ_MIN_ITEMS = 2;
+const QUIZ_COUNTS = [5, 10, 15, 20];
+
+/**
+ * Các mức "số câu" chọn được cho một sổ có `itemCount` từ (số câu không được vượt số từ), như web.
+ * undefined = không biết số từ (ôn tất cả sổ tay) -> để máy chủ kiểm. [] = sổ chưa đủ từ.
+ */
+export function quizCountOptions(itemCount: number | undefined): number[] {
+  if (itemCount == null) return QUIZ_COUNTS;
+  if (itemCount < QUIZ_MIN_ITEMS) return [];
+  const fitting = QUIZ_COUNTS.filter(count => count <= itemCount);
+  return fitting.length > 0 ? fitting : [itemCount];
+}

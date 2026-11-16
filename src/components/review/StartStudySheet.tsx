@@ -14,6 +14,7 @@ import {
   SegmentedControl,
   useToast,
 } from "@/components/ui";
+import { QUIZ_MIN_ITEMS, quizCountOptions } from "@/components/review/quiz-model";
 import { useCreateQuizMutation, useStartQuizMutation } from "@/hooks/use-quizzes";
 import { useT } from "@/i18n";
 import type { RootStackParamList } from "@/navigation/types";
@@ -26,13 +27,12 @@ type StudyMode = "flashcard" | "quiz";
 export interface StartStudySheetProps {
   visible: boolean;
   onClose: () => void;
-  /** null = học tất cả sổ tay */
-  collection: { id: string; name: string } | null;
+  /** null = học tất cả sổ tay; itemCount = số từ của sổ, để báo điều kiện tạo quiz ngay trong sheet */
+  collection: { id: string; name: string; itemCount?: number } | null;
 }
 
 /** Flashcard lấy cả hàng đợi đến hạn (API mặc định 20) — không cho chọn số câu. */
 const FLASHCARD_LIMIT = 20;
-const QUESTION_COUNTS = ["5", "10", "15", "20"] as const;
 
 /**
  * Quiz v2 — người dùng chọn 1–3 dạng câu hỏi (checkbox).
@@ -44,6 +44,14 @@ const QUESTION_TYPE_LABEL_KEYS: Record<QuizQuestionType, string> = {
   multiple_choice: "review.quizTypeMc",
   fill_blank: "review.quizTypeFill",
   matching: "review.quizTypeMatching",
+};
+
+/** Mã lỗi tạo quiz -> câu dễ hiểu; mã khác dùng câu chung của ApiError. */
+const QUIZ_ERROR_KEYS: Record<string, string> = {
+  QUIZ_SCOPE_CHANGED: "review.quizScopeChanged",
+  AI_QUOTA_EXCEEDED: "review.aiQuotaExceeded",
+  COLLECTION_NOT_FOUND: "review.collectionMissing",
+  AI_PROVIDER_UNAVAILABLE: "review.quizProviderUnavailable",
 };
 
 /** Dòng mô tả đổi dần khi đang tạo đề (kiểu "thinking" của Claude) */
@@ -75,6 +83,13 @@ export function StartStudySheet({ visible, onClose, collection }: StartStudyShee
   const [cooldown, setCooldown] = React.useState(0);
   const [progress, setProgress] = React.useState(0);
   const [stepIndex, setStepIndex] = React.useState(0);
+  /** Lỗi tạo quiz gần nhất — hiện ngay trong sheet (toast dễ trôi mất), như web */
+  const [quizError, setQuizError] = React.useState<string | null>(null);
+
+  const counts = quizCountOptions(collection?.itemCount);
+  const tooFewWords = mode === "quiz" && counts.length === 0;
+  // Số câu đang chọn vượt số từ của sổ -> hạ xuống mức cao nhất còn hợp lệ
+  const effectiveCount = counts.includes(Number(count)) ? count : String(counts.at(-1) ?? count);
 
   /** Đang chờ BE sinh đề (create + start) */
   const generating = createQuiz.isPending || startQuiz.isPending;
@@ -88,6 +103,7 @@ export function StartStudySheet({ visible, onClose, collection }: StartStudyShee
     setCooldown(0);
     setProgress(0);
     setStepIndex(0);
+    setQuizError(null);
   }, [visible]);
 
   // Thanh tiến trình thuần FE: chạy nhanh lúc đầu, chậm dần và giữ ở 90% tới khi BE xong
@@ -157,14 +173,7 @@ export function StartStudySheet({ visible, onClose, collection }: StartStudyShee
     [t],
   );
 
-  const countOptions = React.useMemo(
-    () =>
-      QUESTION_COUNTS.map(value => ({
-        value,
-        label: t("review.questionCountValue", { count: value }),
-      })),
-    [t],
-  );
+  const countOptions = counts.map(value => ({ value: String(value), label: t("review.questionCountValue", { count: value }) }));
 
 
   const toggleQuestionType = (value: QuizQuestionType, checked: boolean) => {
@@ -190,15 +199,16 @@ export function StartStudySheet({ visible, onClose, collection }: StartStudyShee
     }
 
     if (questionTypes.length === 0) {
-      show(t("review.pickAtLeastOneType"), { type: "error" });
+      setQuizError(t("review.pickAtLeastOneType"));
       return;
     }
+    setQuizError(null);
 
     // Quiz AI: sinh đề từ bộ sưu tập rồi mở phiên học tương ứng
     try {
       const quiz = await createQuiz.mutateAsync({
         collection_id: collection?.id,
-        question_count: Number(count),
+        question_count: Number(effectiveCount),
         question_types: questionTypes,
       });
 
@@ -218,28 +228,18 @@ export function StartStudySheet({ visible, onClose, collection }: StartStudyShee
     } catch (error) {
       const apiError = ApiError.from(error);
       if (apiError.code === "QUIZ_GENERATION_COOLDOWN") {
-        const seconds = Number(
-          (apiError.details as { retry_after_s?: number } | undefined)?.retry_after_s ?? 15,
-        );
+        const seconds = Number((apiError.details as { retry_after_s?: number } | undefined)?.retry_after_s ?? 15);
         setCooldown(seconds);
-        show(t("review.quizCooldown", { seconds }), { type: "error" });
-      } else if (apiError.code === "QUIZ_SCOPE_CHANGED") {
-        // Hồ sơ/ngôn ngữ đổi giữa lúc AI đang tạo -> phải tạo lại
-        show(t("review.quizScopeChanged"), { type: "error" });
-      } else if (apiError.code === "QUIZ_NOT_ENOUGH_ITEMS") {
-        const details = apiError.details as { available?: number; required?: number } | undefined;
-        show(t("review.quizNotEnoughItems", { available: details?.available ?? "?", required: details?.required ?? "?" }), {
-          type: "error",
-        });
-      } else if (apiError.code === "AI_QUOTA_EXCEEDED") {
-        show(t("review.aiQuotaExceeded"), { type: "error" });
-      } else if (apiError.code === "COLLECTION_NOT_FOUND") {
-        show(t("review.collectionMissing"), { type: "error" });
-      } else if (apiError.code === "AI_PROVIDER_UNAVAILABLE") {
-        show(t("review.quizProviderUnavailable"), { type: "error" });
-      } else {
-        show(apiError.message, { type: "error" });
+        setQuizError(t("review.quizCooldown", { seconds }));
+        return;
       }
+      if (apiError.code === "QUIZ_NOT_ENOUGH_ITEMS") {
+        const details = apiError.details as { available?: number; required?: number } | undefined;
+        setQuizError(t("review.quizNotEnoughItems", { available: details?.available ?? "?", required: details?.required ?? "?" }));
+        return;
+      }
+      const key = QUIZ_ERROR_KEYS[apiError.code];
+      setQuizError(key ? t(key) : apiError.message);
     }
   };
 
@@ -303,11 +303,13 @@ export function StartStudySheet({ visible, onClose, collection }: StartStudyShee
             />
           </View>
 
-          <AppText variant="caption">
-            {mode === "flashcard" ? t("review.flashcardHint") : t("review.quizHint")}
-          </AppText>
-
-          {mode === "quiz" ? (
+          {tooFewWords ? (
+            <View className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2" testID="quiz-too-few">
+              <AppText variant="caption" color="danger">
+                {t("review.quizTooFewWords", { count: collection?.itemCount ?? 0, min: QUIZ_MIN_ITEMS })}
+              </AppText>
+            </View>
+          ) : mode === "quiz" ? (
             <>
               <View className="gap-1">
                 <AppText variant="label">{t("review.questionTypes")}</AppText>
@@ -330,11 +332,21 @@ export function StartStudySheet({ visible, onClose, collection }: StartStudyShee
                 <AppText variant="label">{t("review.questionCount")}</AppText>
                 <SegmentedControl
                   options={countOptions}
-                  value={count}
+                  value={effectiveCount}
                   onChange={setCount}
                   testID="start-study-count"
                 />
+                {collection?.itemCount != null ? (
+                  <AppText variant="caption" testID="quiz-words-hint">
+                    {t("review.quizWordsHint", { count: collection.itemCount })}
+                  </AppText>
+                ) : null}
               </View>
+              {quizError ? (
+                <AppText variant="caption" color="danger" testID="quiz-error">
+                  {quizError}
+                </AppText>
+              ) : null}
             </>
           ) : null}
         </ScrollView>
@@ -357,7 +369,7 @@ export function StartStudySheet({ visible, onClose, collection }: StartStudyShee
               }
               icon={<Play size={16} color={theme.colors.onPrimary} />}
               onPress={() => void handleStart()}
-              disabled={generating || cooldown > 0}
+              disabled={generating || cooldown > 0 || tooFewWords}
               loading={generating}
               testID="study-start"
             />

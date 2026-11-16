@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   answerSession,
-  createSession,
   fetchSession,
   fetchSessionItems,
   finishSession,
@@ -12,10 +11,6 @@ export const sessionKeys = {
   detail: (id: string) => ["session", id] as const,
   wrong: (id: string) => ["session", id, "wrong"] as const,
 };
-
-export function useCreateSessionMutation() {
-  return useMutation({ mutationFn: createSession });
-}
 
 export function useSessionQuery(id: string | null) {
   return useQuery({

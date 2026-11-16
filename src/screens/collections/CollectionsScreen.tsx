@@ -294,7 +294,7 @@ export function CollectionsScreen() {
       <StartStudySheet
         visible={studyOpen}
         onClose={() => setStudyOpen(false)}
-        collection={studyTarget ? { id: studyTarget.id, name: studyTarget.name } : null}
+        collection={studyTarget ? { id: studyTarget.id, name: studyTarget.name, itemCount: studyTarget.visible_item_count ?? studyTarget.item_count } : null}
       />
 
       <CollectionNameDialog

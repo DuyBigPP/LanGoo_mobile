@@ -14,11 +14,12 @@ import { ApiError } from "@/api/client";
 import { deleteCollectionItem } from "@/api/collections";
 import { searchDictionaryAnon } from "@/api/dictionary";
 import { fetchDue, postReview } from "@/api/srs";
+import { WordImage } from "@/components/common/WordImage";
 import { SpeakButton } from "@/components/domain/SpeakButton";
-import { AppText, Button, Chip, Dialog, Flag, ProgressBar, Screen, Skeleton, useToast } from "@/components/ui";
+import { AppText, Button, Chip, Dialog, Flag, Screen, Skeleton, useToast } from "@/components/ui";
 import { collectionKeys } from "@/hooks/use-collections";
 import { posLabel } from "@/lib/dictionary-labels";
-import { flashcardProgress, flashcardTextSize, pickWordHit } from "@/lib/flashcard";
+import { flashcardTextSize, pickWordHit } from "@/lib/flashcard";
 import type { SpeakLang } from "@/hooks/use-speech";
 import { useActiveProfile } from "@/hooks/use-profile";
 import { useT } from "@/i18n";
@@ -107,9 +108,6 @@ export function FlashcardScreen({ navigation, route }: Props) {
     () => due.data?.pages.flatMap(page => page.data) ?? [],
     [due.data],
   );
-  // counts của trang mới nhất (sau filter/cap trước limit/cursor)
-  const pages = due.data?.pages;
-  const counts = pages && pages.length > 0 ? pages[pages.length - 1].counts : null;
   const card = queue[index];
   const exhausted = due.isSuccess && index >= queue.length;
   const finished =
@@ -248,8 +246,6 @@ export function FlashcardScreen({ navigation, route }: Props) {
     [card, review, collectionId, removeCardFromCache, show, t],
   );
 
-  const { total, ratio: progress } = flashcardProgress(answered, queue.length);
-
   const restart = () => {
     recheckedAtRef.current = 0;
     setIndex(0);
@@ -262,26 +258,10 @@ export function FlashcardScreen({ navigation, route }: Props) {
     <Screen
       title={t("review.flashTitle")}
       onBack={() => navigation.goBack()}
-      right={
-        <AppText variant="caption" testID="flash-progress">
-          {`${answered}/${total}`}
-        </AppText>
-      }
       scroll
       contentClassName="gap-3"
       testID="flashcard-screen"
     >
-      <ProgressBar value={progress} testID="flash-progress-bar" />
-      {counts ? (
-        <AppText variant="caption" center testID="flash-counts">
-          {t("review.dueCounts", {
-            review: counts.review,
-            learning: counts.learning,
-            new: counts.new,
-          })}
-        </AppText>
-      ) : null}
-
       <View className="rounded-lg border border-border bg-card p-4">
         {due.isPending ? (
           <View className="gap-3">
@@ -459,6 +439,7 @@ function FlipCard({
       size="sm"
       icon={<Info size={14} color={theme.colors.textMuted} />}
       onPress={() => onOpenDetail(hit)}
+      className="self-center"
       testID="flash-detail"
     />
   ) : null;
@@ -486,7 +467,7 @@ function FlipCard({
       accessibilityRole="button"
       accessibilityLabel={flipped ? t("review.flipBack") : t("review.flipReveal")}
       testID="flash-card"
-      className="h-[340px]"
+      className="h-[380px]"
     >
       {/* Mặt trước: từ tiếng Nhật */}
       <Animated.View
@@ -498,23 +479,21 @@ function FlipCard({
         ]}
       >
         {badges}
-        <AppText variant="caption" color="muted" center>
-          {card.instruction}
-        </AppText>
-        <AppText size={flashcardTextSize(card.prompt.text)} weight="bold" center numberOfLines={6}>
-          {card.prompt.text}
-        </AppText>
-        {card.prompt.reading && card.prompt.reading !== card.prompt.text ? (
-          <AppText variant="body" color="muted" center>
-            {card.prompt.reading}
+        <View className={FACE_BODY}>
+          <AppText variant="caption" color="muted" center>
+            {card.instruction}
           </AppText>
-        ) : null}
-        <View className="mt-1 flex-row justify-center">
-          <SpeakButton
-            text={card.prompt.text}
-            lang={toSpeakLang(card.language.code)}
-            testID="flash-speak-front"
-          />
+          <AppText size={flashcardTextSize(card.prompt.text)} weight="bold" center numberOfLines={6} className="shrink">
+            {card.prompt.text}
+          </AppText>
+          {card.prompt.reading && card.prompt.reading !== card.prompt.text ? (
+            <AppText variant="body" color="muted" center>
+              {card.prompt.reading}
+            </AppText>
+          ) : null}
+          <View className="flex-row justify-center">
+            <SpeakButton text={card.prompt.text} lang={toSpeakLang(card.language.code)} testID="flash-speak-front" />
+          </View>
         </View>
         {detailButton}
       </Animated.View>
@@ -529,20 +508,27 @@ function FlipCard({
         ]}
       >
         {badges}
-        <AppText variant="caption" color="muted" center>
-          {t("review.answer")}
-        </AppText>
-        <AppText size={flashcardTextSize(card.answer.text)} weight="bold" center numberOfLines={6}>
-          {card.answer.text}
-        </AppText>
-        <View className="mt-1 flex-row justify-center">
-          <SpeakButton text={card.answer.text} lang="vi" testID="flash-speak-back" />
+        <View className={FACE_BODY}>
+          <AppText variant="caption" color="muted" center>
+            {t("review.answer")}
+          </AppText>
+          {/* Ảnh chỉ ở mặt sau: ở chiều gợi nhớ, ảnh ở mặt trước sẽ lộ đáp án (như web) */}
+          {card.image ? <WordImage key={card.image.url} image={card.image} alt={card.prompt.text} size="sm" /> : null}
+          <AppText size={flashcardTextSize(card.answer.text)} weight="bold" center numberOfLines={6} className="shrink">
+            {card.answer.text}
+          </AppText>
+          <View className="flex-row justify-center">
+            <SpeakButton text={card.answer.text} lang="vi" testID="flash-speak-back" />
+          </View>
         </View>
         {detailButton}
       </Animated.View>
     </Pressable>
   );
 }
+
+/** Phần giữa mặt thẻ: chiếm chỗ còn lại giữa hàng badge và nút Chi tiết, nội dung canh giữa, không tràn ra viền. */
+const FACE_BODY = "w-full flex-1 items-center justify-center gap-2 overflow-hidden";
 
 const styles = StyleSheet.create({
   flipFace: {
@@ -552,7 +538,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "space-between",
     gap: spacing.sm,
     borderWidth: 1,
     borderRadius: radius.lg,

@@ -32,18 +32,12 @@ export function QuizContextSentence({ sentence, start, end, onLookup }: QuizCont
   return (
     <AppText variant="caption" center>
       <LookupText text={chars.slice(0, from).join("")} onLookup={onLookup} />
-      <AppText
-        variant="caption"
-        weight="semibold"
-        color="primary"
+      <LookupText
+        text={chars.slice(from, to).join("")}
+        onLookup={(char, index) => onLookup(char, from + index)}
+        className="rounded-[4px] bg-primary-soft font-semibold text-primary"
         testID="quiz-context-target"
-        className="rounded-[4px] bg-primary-soft"
-      >
-        <LookupText
-          text={chars.slice(from, to).join("")}
-          onLookup={(char, index) => onLookup(char, from + index)}
-        />
-      </AppText>
+      />
       <LookupText
         text={chars.slice(to).join("")}
         onLookup={(char, index) => onLookup(char, to + index)}

@@ -238,7 +238,10 @@ export function CollectionDetailScreen({ navigation, route }: Props) {
             item={item}
             index={index}
             tagsById={tagsById}
-            onOpen={() => navigation.navigate("EditItem", { collectionId, itemId: item.id })}
+            onOpen={() =>
+              navigation.navigate("SenseDetail", { senseId: item.display?.sense_id ?? item.display_sense_id ?? item.anchor_sense_id, surface: item.display?.lemma })
+            }
+            onEdit={() => navigation.navigate("EditItem", { collectionId, itemId: item.id })}
             onDelete={() => setDeleteTarget(item)}
           />
         )}
@@ -268,7 +271,7 @@ export function CollectionDetailScreen({ navigation, route }: Props) {
       <StartStudySheet
         visible={studyOpen}
         onClose={() => setStudyOpen(false)}
-        collection={collectionData ? { id: collectionData.id, name: collectionData.name } : null}
+        collection={collectionData ? { id: collectionData.id, name: collectionData.name, itemCount: collectionData.visible_item_count ?? collectionData.item_count } : null}
       />
 
       <CollectionNameDialog
