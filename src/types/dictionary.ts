@@ -14,7 +14,7 @@ export interface SearchHitDto {
   /** Dạng chính của từ (khác `surface` khi khớp qua cách viết khác) */
   lemma?: string;
   /** Nghĩa xem trước của nghĩa đầu tiên */
-  preview?: { gloss_vi?: string | null; gloss_en?: string | null } | null;
+  preview?: { sense_id?: string; gloss_vi?: string | null; gloss_en?: string | null; gloss_vi_reviewed?: boolean } | null;
 }
 
 export interface SearchResultDto {
@@ -49,6 +49,8 @@ export interface SenseCardDto {
 }
 
 export interface LexemeSensesResultDto {
+  /** M10.5: nghĩa đề xuất cho người học (thứ tự API); thiếu/rỗng -> data[0] */
+  recommended_sense_ids?: string[];
   data: SenseCardDto[];
   next_cursor: string | null;
 }

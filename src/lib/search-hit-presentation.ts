@@ -1,4 +1,4 @@
-import type { SearchHitDto } from "@/types/dictionary";
+import type { LexemeSensesResultDto, SearchHitDto } from "@/types/dictionary";
 
 /**
  * Cách hiển thị 1 kết quả tra (port web): tiêu đề = dạng chính (lemma), dạng khớp (surface) thành
@@ -12,4 +12,14 @@ export function searchHitPresentation(hit: SearchHitDto, locale: "vi" | "en") {
   // Nghĩa dạng câu ("Chạy.") -> bỏ dấu chấm cuối cho gọn trong một dòng
   const gloss = (locale === "en" ? en || vi : vi || en)?.trim().replace(/\.$/, "").trim() || null;
   return { title, matchedSurface, reading, gloss };
+}
+
+/**
+ * Nghĩa mặc định cho người học (DOCS5 M10.5, port `learnerSense` web): ID đầu tiên trong `recommended_sense_ids`
+ * có trong `data`, không có thì `data[0]`. `is_primary` chỉ là nghĩa chính theo nguồn — không dùng để chọn.
+ */
+export function learnerSenseId(result: LexemeSensesResultDto | null | undefined): string | null {
+  const data = result?.data ?? [];
+  const ids = new Set(data.map(card => card.sense_id));
+  return result?.recommended_sense_ids?.find(id => ids.has(id)) ?? data[0]?.sense_id ?? null;
 }
