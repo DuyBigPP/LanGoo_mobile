@@ -196,17 +196,6 @@ export function useKanjiMany(literals: string[]) {
   });
 }
 
-/** Lấy nhiều nghĩa một lượt (dùng chung cache với useSenseDetail) */
-export function useSensesMany(senseIds: string[]) {
-  return useQueries({
-    queries: senseIds.map((senseId) => ({
-      queryKey: dictionaryKeys.sense(senseId),
-      queryFn: () => fetchSenseDetail(senseId),
-      staleTime: TEN_MINUTES,
-    })),
-  });
-}
-
 export function useSearchHistory(enabled: boolean) {
   // Lịch sử tra cần đăng nhập — guest không gọi
   const authenticated = useAuth().status === "authenticated";

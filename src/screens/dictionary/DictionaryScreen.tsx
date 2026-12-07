@@ -147,7 +147,8 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
   };
 
   const openSense = (hit: SearchHitDto) => {
-    rootNavigation.navigate("SenseDetail", { lexemeId: hit.lexeme_id, surface: hit.surface });
+    // M10.5: mở đúng nghĩa đang hiện ở dòng kết quả (preview.sense_id), như web hitSenseTarget
+    rootNavigation.navigate("SenseDetail", { lexemeId: hit.lexeme_id, senseId: hit.preview?.sense_id || undefined, surface: hit.surface });
   };
 
   /** Các dòng gợi ý: tra ngược tiếng Việt, hoặc kết quả tra xuôi kèm thể gốc suy ra. */

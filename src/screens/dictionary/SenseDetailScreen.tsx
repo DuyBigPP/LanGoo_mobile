@@ -38,6 +38,7 @@ import { useT } from "@/i18n";
 import { copyText } from "@/lib/clipboard";
 import { formKindLabel, posLabel } from "@/lib/dictionary-labels";
 import { kanjiReadings } from "@/lib/kanji";
+import { learnerSenseId } from "@/lib/search-hit-presentation";
 import { isHanChar } from "@/lib/lang";
 import type { RootStackParamList } from "@/navigation/types";
 import type { SenseGlossDto } from "@/types/dictionary";
@@ -64,14 +65,8 @@ export function SenseDetailScreen({ navigation, route }: SenseDetailScreenProps)
   const [reportGloss, setReportGloss] = React.useState<SenseGlossDto | null>(null);
 
   const initialSenses = useLexemeSenses(lexemeId);
-  const initialList = initialSenses.data?.data ?? [];
-  // Nghĩa ban đầu: ưu tiên sense_id có sẵn, ngược lại lấy nghĩa chính của lexeme
-  const resolvedSenseId =
-    overrideId ??
-    senseId ??
-    initialList.find(sense => sense.is_primary)?.sense_id ??
-    initialList[0]?.sense_id ??
-    null;
+  // Nghĩa ban đầu: sense_id có sẵn (preview.sense_id của hit), ngược lại nghĩa đề xuất cho người học (M10.5)
+  const resolvedSenseId = overrideId ?? senseId ?? learnerSenseId(initialSenses.data);
   const saved = useSavedSense(resolvedSenseId);
   const theme = useTheme();
 

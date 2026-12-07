@@ -3,8 +3,9 @@ import { View } from "react-native";
 import { SpeakButton } from "@/components/domain/SpeakButton";
 import { AppText, Badge, Card, Chip, Flag, Skeleton } from "@/components/ui";
 import { useLexemeSenses } from "@/hooks/use-dictionary";
-import { useT } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { posLabel, surfaceKindLabel } from "@/lib/dictionary-labels";
+import { searchHitPresentation } from "@/lib/search-hit-presentation";
 import type { SearchHitDto } from "@/types/dictionary";
 
 export interface ResultRowProps {
@@ -16,12 +17,14 @@ export interface ResultRowProps {
 /** Một kết quả: mặt chữ, cách đọc, từ loại + gloss xem trước từ nghĩa đầu tiên.
  *  Kèm nhãn "gần đúng", tần suất, đồng âm và loại mặt chữ (như bản web). */
 export function ResultRow({ hit, testID, onPress }: ResultRowProps) {
-  const t = useT();
-  const senses = useLexemeSenses(hit.lexeme_id);
+  const { t, locale } = useI18n();
+  // M10.5: hit có preview -> vẽ thẳng, chỉ gọi /lexemes/:id/senses khi thiếu (như web SearchResultItem)
+  const view = searchHitPresentation(hit, locale);
+  const senses = useLexemeSenses(hit.lexeme_id, view.gloss === null);
   const first = senses.data?.data[0];
-  const gloss = first?.gloss_vi ?? first?.gloss_en ?? first?.definition ?? null;
+  const gloss = view.gloss ?? first?.gloss_vi ?? first?.gloss_en ?? first?.definition ?? null;
   // Chỉ giữ huy hiệu "Đã duyệt" — badge "Máy" đã bỏ như bản web
-  const reviewed = Boolean(first?.gloss_vi_reviewed);
+  const reviewed = Boolean(hit.preview?.gloss_vi_reviewed ?? first?.gloss_vi_reviewed);
   const pos = posLabel(hit.pos);
   const kind = surfaceKindLabel(hit.surface_kind);
   const homograph = hit.homograph_no != null && hit.homograph_no > 1 ? hit.homograph_no : null;
@@ -31,11 +34,11 @@ export function ResultRow({ hit, testID, onPress }: ResultRowProps) {
       <View className="flex-row flex-wrap items-center gap-2">
         <Flag code="jp" size="sm" />
         <AppText size="lg" weight="semibold" numberOfLines={1} className="shrink">
-          {hit.surface}
+          {view.title}
         </AppText>
-        {hit.reading && hit.reading !== hit.surface ? (
+        {view.reading ? (
           <AppText variant="caption" numberOfLines={1}>
-            {hit.reading}
+            {view.reading}
           </AppText>
         ) : null}
         {pos ? <Chip>{pos}</Chip> : null}
@@ -59,7 +62,7 @@ export function ResultRow({ hit, testID, onPress }: ResultRowProps) {
         <AppText variant="caption" numberOfLines={2}>
           {gloss}
         </AppText>
-      ) : senses.isPending ? (
+      ) : senses.isLoading ? (
         <Skeleton height={12} width="70%" />
       ) : null}
       {/* Tần suất · đồng âm · loại mặt chữ */}
