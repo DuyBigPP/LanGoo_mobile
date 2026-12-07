@@ -96,10 +96,11 @@ export function findExampleTarget(sentence: string, target: string): ExampleTarg
     if (atKanji >= 0) return { start: atKanji, end: atKanji + kanjiOnly.length };
   }
 
-  // 4) toàn kana: tiền tố dài dần, tối thiểu 2 ký tự
-  for (let length = targetChars.length - 1; length >= 2; length -= 1) {
-    const at = indexOfChars(chars, targetChars.slice(0, length));
-    if (at >= 0) return { start: at, end: at + length };
+  // 4) toàn kana: chỉ bỏ 1 ký tự đuôi chia, thân còn ≥2 (cắt sâu hơn bắt nhầm あわ trong あわせて) — giống web
+  const kanaStem = targetChars.slice(0, -1);
+  if (kanaStem.length >= 2) {
+    const at = indexOfChars(chars, kanaStem);
+    if (at >= 0) return { start: at, end: at + kanaStem.length };
   }
 
   return null;
