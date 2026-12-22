@@ -38,7 +38,7 @@ export function EditItemScreen({ navigation, route }: Props) {
 
   // Item có thể nằm ở trang sau — nạp tiếp cho tới khi thấy (mirror hành vi "tìm trong cache")
   React.useEffect(() => {
-    if (item || !itemsQuery.hasNextPage || itemsQuery.isFetchingNextPage) return;
+    if (item || !itemsQuery.hasNextPage || itemsQuery.isFetchingNextPage || itemsQuery.isFetchNextPageError) return;
     void itemsQuery.fetchNextPage();
   }, [item, itemsQuery]);
 
@@ -61,25 +61,7 @@ export function EditItemScreen({ navigation, route }: Props) {
     }
   };
 
-  // Đang tải / chưa tìm thấy item
-  if (itemsQuery.isPending || (!item && itemsQuery.hasNextPage)) {
-    return (
-      <Screen title={t("study.editItem")} onBack={() => navigation.goBack()} testID="edit-item">
-        <View className="gap-3">
-          <Card className="gap-2">
-            <Skeleton height={22} width="45%" />
-            <Skeleton height={14} width="65%" />
-          </Card>
-          <Card className="gap-2">
-            <Skeleton height={44} width="100%" />
-            <Skeleton height={44} width="100%" />
-          </Card>
-        </View>
-      </Screen>
-    );
-  }
-
-  if (itemsQuery.isError) {
+  if (!item && itemsQuery.isError) {
     return (
       <Screen title={t("study.editItem")} onBack={() => navigation.goBack()} testID="edit-item">
         <Card className="gap-2">
@@ -95,6 +77,24 @@ export function EditItemScreen({ navigation, route }: Props) {
             testID="edit-item-retry"
           />
         </Card>
+      </Screen>
+    );
+  }
+
+  // Đang tải / chưa tìm thấy item
+  if (itemsQuery.isPending || (!item && itemsQuery.hasNextPage)) {
+    return (
+      <Screen title={t("study.editItem")} onBack={() => navigation.goBack()} testID="edit-item">
+        <View className="gap-3">
+          <Card className="gap-2">
+            <Skeleton height={22} width="45%" />
+            <Skeleton height={14} width="65%" />
+          </Card>
+          <Card className="gap-2">
+            <Skeleton height={44} width="100%" />
+            <Skeleton height={44} width="100%" />
+          </Card>
+        </View>
       </Screen>
     );
   }

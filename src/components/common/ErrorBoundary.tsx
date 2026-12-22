@@ -22,7 +22,10 @@ function CrashFallback({ error, onRetry }: { error: Error; onRetry: () => void }
   );
 }
 
-/** Bắt lỗi render toàn app — nút "Thử lại" reset state để mount lại cây con. */
+/**
+ * Bắt lỗi render toàn app — nút "Thử lại" reset state để mount lại cây con.
+ * Phải là class vì React chưa có hook tương đương; lỗi trong onPress/async không vào đây, phải tự try/catch.
+ */
 export class ErrorBoundary extends React.Component<{ children: React.ReactNode }, State> {
   state: State = { error: null };
 

@@ -85,7 +85,7 @@ export async function fetchDecks(languageId: number): Promise<{ data: DeckDto[] 
   return data;
 }
 
-/** Sao chép bộ mẫu thành sổ tay mới — bộ lớn chép lâu nên chờ tới 90s. */
+/** Xem trước các từ trong bộ mẫu, 50 từ mỗi trang. */
 export async function fetchDeckPreview(deckId: string, cursor: string | null): Promise<DeckPreviewResponseDto> {
   const { data } = await api.get<DeckPreviewResponseDto>(`/v1/collections/decks/${deckId}`, { params: { limit: 50, cursor: cursor ?? undefined } });
   return data;

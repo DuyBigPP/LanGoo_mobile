@@ -62,18 +62,21 @@ export async function ensureTtsEngine(): Promise<boolean> {
   }
 }
 
+/** react-native-tts quy ước 0.5 = tốc độ thường, 1 = nhanh gấp 3 (khác Web Speech API: 1 là thường). */
+const NORMAL_RATE = 0.5;
+
 /** Đọc to văn bản sau khi chắc chắn máy có engine; trả false nếu không đọc được. */
 export async function speakAsync(
   text: string,
   lang: SpeechLang,
-  rate = 1,
+  rate = NORMAL_RATE,
 ): Promise<boolean> {
   if (!(await ensureTtsEngine())) return false;
   return speak(text, lang, rate);
 }
 
 /** Đọc to văn bản; trả false nếu máy không hỗ trợ TTS. */
-export function speak(text: string, lang: SpeechLang, rate = 1): boolean {
+export function speak(text: string, lang: SpeechLang, rate = NORMAL_RATE): boolean {
   const trimmed = text.trim();
   if (!tts || !trimmed) return false;
   try {

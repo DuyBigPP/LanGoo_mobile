@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import React, { createContext, useContext, useMemo, useRef, useState } from "react";
 import { useColorScheme } from "react-native";
 import { darkPalette, lightPalette, type Palette } from "./palette";
 import { fontSize, fontWeight, radius, spacing } from "./tokens";
@@ -30,12 +30,13 @@ const darkTheme: Theme = {
   fontWeight,
 };
 
+export type ThemeChoice = "system" | "light" | "dark";
+
 interface ThemeContextValue {
   theme: Theme;
-  /** true = người dùng tự chọn chế độ (không theo hệ thống) */
-  manual: boolean;
-  toggle: () => void;
-  resetToSystem: () => void;
+  /** Lựa chọn của người dùng; "system" = theo chế độ của máy. */
+  choice: ThemeChoice;
+  setChoice: (choice: ThemeChoice) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -43,27 +44,20 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 /** Provider theme: mặc định theo hệ thống, có thể ghi đè thủ công. */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
-  const [manualMode, setManualMode] = useState<"light" | "dark" | null>(null);
+  const [choice, setChoice] = useState<ThemeChoice>("system");
 
-  const mode = manualMode ?? (systemScheme === "dark" ? "dark" : "light");
-
-  const toggle = useCallback(() => {
-    setManualMode(current => {
-      const effective = current ?? (systemScheme === "dark" ? "dark" : "light");
-      return effective === "dark" ? "light" : "dark";
-    });
-  }, [systemScheme]);
-
-  const resetToSystem = useCallback(() => setManualMode(null), []);
+  // Vừa trả quyền lại cho hệ thống thì RN trả null tới khi máy báo đổi -> null nghĩa là "chưa đổi", giữ giá trị trước
+  const lastScheme = useRef(systemScheme);
+  if (systemScheme) lastScheme.current = systemScheme;
+  const mode = choice !== "system" ? choice : lastScheme.current === "dark" ? "dark" : "light";
 
   const value = useMemo<ThemeContextValue>(
     () => ({
       theme: mode === "dark" ? darkTheme : lightTheme,
-      manual: manualMode !== null,
-      toggle,
-      resetToSystem,
+      choice,
+      setChoice,
     }),
-    [mode, manualMode, toggle, resetToSystem],
+    [mode, choice],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

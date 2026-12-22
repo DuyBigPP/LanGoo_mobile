@@ -68,6 +68,7 @@ function animateStroke(offset: Animated.Value): Promise<void> {
       toValue: 0,
       duration: STROKE_MS,
       easing: Easing.inOut(Easing.ease),
+      // Native driver chỉ chạy được transform/opacity, không chạy được strokeDashoffset của SVG
       useNativeDriver: false,
     }).start(() => resolve());
   });
@@ -196,6 +197,7 @@ export function KanjiStrokePlayer({ literal }: { literal: string }) {
                   strokeWidth={STROKE_WIDTH}
                   strokeLinecap="round"
                   strokeLinejoin="round"
+                  // Coi cả nét là một gạch đứt dài đúng bằng nó, kéo dashoffset về 0 thì nét lộ dần như viết tay
                   strokeDasharray={[stroke.length, stroke.length]}
                   strokeDashoffset={stroke.offset}
                 />

@@ -40,6 +40,7 @@ export function Card({
   );
 
   if (!onPress) {
+    // RN không kế thừa màu chữ từ View cha như CSS, nên truyền class màu qua context cho Text bên trong
     return (
       <TextClassContext.Provider value="text-card-foreground">
         <View className={cardClass} style={style} testID={testID}>

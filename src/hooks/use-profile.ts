@@ -16,10 +16,7 @@ export const queryKeys = {
   collections: ["collections"] as const,
 };
 
-/**
- * Danh sách hồ sơ — RN không có ảnh chụp đồng bộ từ AsyncStorage nên không dùng
- * initialData; UI tự đọc sessionCache khi cần hiện tức thì.
- */
+/** Danh sách hồ sơ học của tài khoản. */
 export function useProfilesQuery(enabled = true) {
   // Endpoint cần đăng nhập — guest không bao giờ gọi
   const authenticated = useAuth().status === "authenticated";

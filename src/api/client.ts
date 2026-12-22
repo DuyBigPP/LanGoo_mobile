@@ -54,7 +54,11 @@ export const api = axios.create({
 
 const AUTH_ENDPOINTS = ["/v1/auth/login", "/v1/auth/register", "/v1/auth/refresh"];
 const REFRESH_MARGIN_MS = 90_000;
+/** Mã lỗi nghĩa là phiên hỏng hẳn, phải đăng nhập lại (khớp web). Lỗi khác (rớt mạng, 5xx) chỉ là tạm thời. */
+const DEAD_SESSION_CODES = new Set(["AUTH_INVALID_REFRESH_TOKEN", "AUTH_REFRESH_TOKEN_EXPIRED", "AUTH_ACCOUNT_LOCKED", "AUTH_ACCOUNT_DELETED", "NO_REFRESH_TOKEN"]);
 
+// Mỗi refresh token chỉ dùng được một lần, nên nhiều request cùng gặp 401 phải chờ chung một promise;
+// mỗi cái tự refresh thì cái sau sẽ bị máy chủ từ chối.
 let refreshInFlight: Promise<string> | null = null;
 
 async function refreshWith(refreshToken: string): Promise<string> {
@@ -133,14 +137,17 @@ api.interceptors.response.use(
     const isAuthEndpoint = AUTH_ENDPOINTS.some(path => url.includes(path));
 
     if (status === 401 && config && !config._retry && !isAuthEndpoint) {
+      // api.request() bên dưới lại đi qua chính interceptor này -> cần cờ để không lặp vô hạn khi vẫn 401
       config._retry = true;
       try {
         const accessToken = await refreshAccessToken(true);
         config.headers.set("Authorization", `Bearer ${accessToken}`);
         return api.request(config);
-      } catch {
-        tokenStore.clear();
-        emitUnauthorized();
+      } catch (refreshError) {
+        if (DEAD_SESSION_CODES.has(ApiError.from(refreshError).code)) {
+          tokenStore.clear();
+          emitUnauthorized();
+        }
         return Promise.reject(ApiError.from(error));
       }
     }

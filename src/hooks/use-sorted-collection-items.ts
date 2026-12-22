@@ -30,7 +30,8 @@ export function useSortedCollectionItems(
   }, [items, sort]);
 
   React.useEffect(() => {
-    if (sort !== "az" || !itemsQuery.hasNextPage || itemsQuery.isFetchingNextPage) return;
+    // isFetchNextPageError: trang kế lỗi thì dừng, nếu không effect sẽ gọi lại API liên tục
+    if (sort !== "az" || !itemsQuery.hasNextPage || itemsQuery.isFetchingNextPage || itemsQuery.isFetchNextPageError) return;
     void itemsQuery.fetchNextPage();
   }, [sort, itemsQuery]);
 

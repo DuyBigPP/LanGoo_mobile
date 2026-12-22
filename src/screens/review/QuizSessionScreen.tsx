@@ -96,7 +96,8 @@ export function QuizSessionScreen({ navigation, route }: Props) {
       {
         onSuccess: result => {
           // useAnswerMutation đã vá cache (thay item đã chấm + session mới)
-          setAnsweredCount(result.session.answered_count);
+          // setFeedback phải gọi TRƯỚC: kiến trúc cũ của RN không gộp setState ở đây, mỗi lệnh render ngay.
+          // Gọi sau thì có một lần render chưa biết phải giữ câu này -> nhảy sang câu kế, mất đáp án vừa nhập.
           setFeedback({
             itemId,
             isCorrect: result.item.is_correct ?? false,
@@ -105,6 +106,7 @@ export function QuizSessionScreen({ navigation, route }: Props) {
               result.item.correct_answer?.accepted?.join(" / ") ??
               "",
           });
+          setAnsweredCount(result.session.answered_count);
         },
         onError: error => {
           const apiError = ApiError.from(error);
@@ -119,7 +121,8 @@ export function QuizSessionScreen({ navigation, route }: Props) {
     );
   };
 
-  const goToCollections = () => navigation.navigate("Tabs", { screen: "Collections" });
+  // popTo quay về Tabs có sẵn; navigate (React Navigation 7) lại chồng thêm một Tabs mới, bấm Back sẽ về lại màn này
+  const goToCollections = () => navigation.popTo("Tabs", { screen: "Collections" });
 
   if (session.isPending) {
     return (
@@ -175,7 +178,7 @@ export function QuizSessionScreen({ navigation, route }: Props) {
         wrongLoading={wrongItems.isPending}
         onBack={goToCollections}
         onNewSession={goToCollections}
-        onBackToDictionary={() => navigation.navigate("Tabs", { screen: "Dictionary" })}
+        onBackToDictionary={() => navigation.popTo("Tabs", { screen: "Dictionary" })}
       />
     );
   }

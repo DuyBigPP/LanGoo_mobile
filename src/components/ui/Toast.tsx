@@ -94,6 +94,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {children}
         {current ? (
           <ToastView
+            // Đổi key = tạo ToastView mới -> animation và đồng hồ tự ẩn chạy lại từ đầu cho từng toast
             key={current.id}
             toast={current}
             onDone={dismiss}

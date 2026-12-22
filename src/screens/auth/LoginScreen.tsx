@@ -24,10 +24,7 @@ type LoginScreenProps = NativeStackScreenProps<RootStackParamList, "Login">;
 /** Kiểm tra email tối giản — đủ bắt lỗi thiếu @ hoặc tên miền. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/**
- * Backend yêu cầu mật khẩu tối thiểu 8 ký tự (khớp web) — dùng hằng số dưới
- * hiện ghi "8 ký tự" nên dùng tạm chuỗi tiếng Việt (đã ghi trong báo cáo).
- */
+/** Backend yêu cầu mật khẩu tối thiểu 8 ký tự (khớp web). */
 const PASSWORD_MIN = 8;
 
 interface FieldErrors {
@@ -83,6 +80,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
   return (
     <KeyboardAvoidingView
       className="flex-1"
+      // Android tự co màn hình khi mở bàn phím (adjustResize trong AndroidManifest), chỉ iOS mới cần đệm
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <Screen

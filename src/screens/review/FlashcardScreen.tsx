@@ -15,6 +15,7 @@ import { deleteCollectionItem } from "@/api/collections";
 import { searchDictionaryAnon } from "@/api/dictionary";
 import { fetchDue, postReview } from "@/api/srs";
 import { WordImage } from "@/components/common/WordImage";
+import { MAX_ELAPSED_MS } from "@/components/review/quiz-model";
 import { SpeakButton } from "@/components/domain/SpeakButton";
 import { AppText, Button, Chip, Dialog, Flag, Screen, Skeleton, useToast } from "@/components/ui";
 import { collectionKeys } from "@/hooks/use-collections";
@@ -31,7 +32,8 @@ import type { SearchHitDto } from "@/types/dictionary";
 type Props = NativeStackScreenProps<RootStackParamList, "Flashcard">;
 
 const DEFAULT_LIMIT = 20;
-const MAX_ELAPSED_MS = 3_600_000;
+/** Thẻ không còn ôn được (bị xoá, tạm nghỉ, đã ôn ở máy khác...) -> bỏ qua, nếu không người học kẹt ở thẻ này. */
+const SKIP_CARD_CODES = new Set(["SRS_ITEM_UNAVAILABLE", "SRS_ITEM_NOT_FOUND", "SRS_ITEM_SUSPENDED", "SRS_ITEM_NOT_DUE"]);
 
 const RATING_OPTIONS: { rating: 1 | 2 | 3 | 4; labelKey: string }[] = [
   { rating: 1, labelKey: "review.ratingAgain" },
@@ -90,6 +92,7 @@ export function FlashcardScreen({ navigation, route }: Props) {
     onSuccess: (_data, target) => {
       void queryClient.invalidateQueries({ queryKey: ["collections", target.collection_id] });
       void queryClient.invalidateQueries({ queryKey: collectionKeys.list });
+      void queryClient.invalidateQueries({ queryKey: ["saved-senses"] });
       void queryClient.invalidateQueries({ queryKey: ["srs-stats"] });
       void queryClient.invalidateQueries({ queryKey: ["me-stats"] });
     },
@@ -132,6 +135,7 @@ export function FlashcardScreen({ navigation, route }: Props) {
     if (answered > 0 && recheckedAtRef.current !== answered) {
       recheckedAtRef.current = answered;
       setIndex(0);
+      // reset (không phải invalidate): bỏ hết trang cũ, lấy lại từ đầu để bắt thẻ "Lại" vừa đến hạn
       void queryClient.resetQueries({ queryKey: dueKey });
     }
   }, [exhausted, dueHasNextPage, dueFetchingNextPage, dueFetchNextPage, dueKey, answered, queryClient]);
@@ -231,7 +235,7 @@ export function FlashcardScreen({ navigation, route }: Props) {
           },
           onError: error => {
             const apiError = ApiError.from(error);
-            if (apiError.code === "SRS_ITEM_UNAVAILABLE") {
+            if (SKIP_CARD_CODES.has(apiError.code)) {
               show(t("review.skippedCard"), { type: "info" });
               removeCardFromCache(card.srs_id);
               setFlipped(false);
@@ -314,6 +318,8 @@ export function FlashcardScreen({ navigation, route }: Props) {
         ) : (
           <View className="gap-4">
             <FlipCard
+              // key theo thẻ: sang thẻ mới là tạo lại từ mặt trước, không lộ đáp án trong lúc thẻ xoay về
+              key={card.srs_id}
               card={card}
               flipped={flipped}
               onFlip={() => setFlipped(value => !value)}
@@ -471,6 +477,7 @@ function FlipCard({
     >
       {/* Mặt trước: từ tiếng Nhật */}
       <Animated.View
+        // Hai mặt nằm chồng nhau; mặt khuất chỉ bị giấu về hình ảnh, vẫn nhận chạm nếu không tắt
         pointerEvents={flipped ? "none" : "auto"}
         style={[
           styles.flipFace,

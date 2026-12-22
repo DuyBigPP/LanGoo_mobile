@@ -74,6 +74,7 @@ export function useDeinflectionSearch(query: string, enabled: boolean): Deinflec
     [query, enabled],
   );
 
+  // Số ứng viên đổi theo từ đang tra mà React cấm gọi hook trong vòng lặp -> useQueries chạy nhiều query bằng một hook
   const results = useQueries({
     queries: candidates.map((candidate) => ({
       // Latin (romaji する) -> không giới hạn ngôn ngữ để backend tra được romaji

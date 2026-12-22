@@ -66,6 +66,8 @@ export function sseRequest(options: SseOptions): SseHandle {
     }
   };
 
+  // Phải gán trước send(): RN chỉ đẩy dữ liệu từng phần sang JS khi đã thấy có hàm nghe này.
+  // Gán sau thì chữ không hiện dần mà về một cục lúc kết thúc.
   xhr.onreadystatechange = () => {
     if (xhr.readyState === 3) drain();
     if (xhr.readyState === 4) {

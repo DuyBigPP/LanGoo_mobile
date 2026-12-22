@@ -57,7 +57,7 @@ function ProfileLoadError({ onRetry, retrying }: { onRetry: () => void; retrying
 
 /**
  * Điều hướng gốc (một navigator duy nhất, như web AdaptiveShell):
- * - luôn có Tabs + màn công khai (chi tiết nghĩa/kanji, tra ngược, nguồn dữ liệu)
+ * - luôn có Tabs + màn công khai (chi tiết nghĩa/kanji, nguồn dữ liệu)
  * - guest → thêm nhóm modal Login/Register (đăng nhập xong tự rơi khỏi stack, về Tabs)
  * - đã đăng nhập → thêm các màn cần tài khoản; chưa có hồ sơ → Onboarding
  */

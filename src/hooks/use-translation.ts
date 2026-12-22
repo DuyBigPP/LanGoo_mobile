@@ -38,6 +38,7 @@ export function useTranslation(text: string, enabled = true): TranslationState {
       setResult(null);
       return;
     }
+    // Câu gửi trước có thể trả lời sau: khi chữ đổi, cleanup bật cờ này để kết quả cũ không ghi đè câu mới
     let cancelled = false;
     const requestId = requestRef.current + 1;
     requestRef.current = requestId;

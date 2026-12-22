@@ -285,7 +285,7 @@ export function TranslateScreen() {
           </View>
         </Card>
 
-        {/* Kết quả dịch ngay dưới ô nhập: đọc to + sao chép + chia sẻ, lỗi có nút thử lại */}
+        {/* Kết quả dịch ngay dưới ô nhập: đọc to + sao chép, lỗi có nút thử lại */}
         <Card testID="translate-result">
           <View className="gap-3">
             <View className="flex-row items-center justify-between gap-2">

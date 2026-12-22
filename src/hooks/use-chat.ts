@@ -11,7 +11,6 @@ import {
   updateChatSession,
 } from "@/api/chat";
 import { useAuth } from "@/contexts/AuthContext";
-import { translate } from "@/i18n";
 import type { ChatMessageDto, ChatMessageListDto } from "@/types/api";
 
 export const chatKeys = {
@@ -123,6 +122,7 @@ export function useChatStream() {
             signal: controller.signal,
             onEvent: (event) => {
               if (event.type === "delta") {
+                // Dạng hàm: callback này sống suốt lúc stream nên `pending` nó nhớ đã cũ, còn `previous` luôn mới nhất
                 setPending((previous) =>
                   previous && previous.status === "streaming"
                     ? { ...previous, partial: previous.partial + event.content }
@@ -159,7 +159,8 @@ export function useChatStream() {
           }
           return;
         }
-        const message = error instanceof ApiError ? error.message : translate("errors.unknown");
+        // Lấy câu lỗi ra biến trước: dùng thẳng `error` trong hàm con bên dưới thì Babel của RN làm mất biến catch -> crash
+        const message = ApiError.from(error).message;
         setPending((previous) =>
           previous ? { ...previous, status: "error", error: message } : previous,
         );

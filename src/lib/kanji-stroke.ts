@@ -69,10 +69,13 @@ async function loadKanjiStrokeSvg(literal: string): Promise<KanjiStrokeSvg | nul
   try {
     const url = `${API_BASE_URL}/v1/kanji/${encodeURIComponent(literal)}/stroke.svg`;
     const response = await fetch(url);
-    if (!response.ok) return null;
-    return parseKanjiStrokeSvg(await response.text());
+    if (response.ok) return parseKanjiStrokeSvg(await response.text());
+    // 404 = chữ này không có dữ liệu nét, nhớ luôn. Lỗi khác chỉ là tạm thời -> bỏ khỏi cache để lần sau tải lại
+    if (response.status !== 404) cache.delete(literal);
+    return null;
   } catch {
-    // Lỗi mạng/parse → coi như không có dữ liệu; nơi gọi tự ẩn khối
+    // Lỗi mạng → coi như không có dữ liệu, nơi gọi tự ẩn khối
+    cache.delete(literal);
     return null;
   }
 }

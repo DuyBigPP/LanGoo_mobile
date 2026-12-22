@@ -1,5 +1,5 @@
 import * as React from "react";
-import { FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, View, type ScrollView } from "react-native";
 import { useBottomTabBarHeight, type BottomTabScreenProps } from "@react-navigation/bottom-tabs";
 import { Bot, List, MessageSquarePlus } from "lucide-react-native";
 import { ApiError } from "@/api/client";
@@ -98,7 +98,9 @@ export function ChatScreen({ route, navigation }: ChatScreenProps) {
   const listRef = React.useRef<FlatList<ChatMessageDto>>(null);
   const scrollToEnd = React.useCallback(() => {
     if (messageList.length > 0 || pendingTurn) {
-      listRef.current?.scrollToEnd({ animated: false });
+      // Gọi thẳng ScrollView: scrollToEnd của FlatList tính theo chiều cao chân danh sách ĐÃ LƯU TRƯỚC ĐÓ
+      // nên hụt đúng lần đổi cuối -> dòng báo lỗi + nút "Thử lại" bị khuất
+      (listRef.current?.getNativeScrollRef() as ScrollView | null)?.scrollToEnd({ animated: false });
     }
   }, [messageList.length, pendingTurn]);
 
@@ -286,6 +288,7 @@ export function ChatScreen({ route, navigation }: ChatScreenProps) {
             contentContainerClassName="grow gap-3 px-4 py-3"
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+            // Cuộn khi chiều cao thật đã đổi (cuộn ngay sau setState sẽ hụt) -> khung chat bám đáy lúc AI đang gõ
             onContentSizeChange={scrollToEnd}
             ListEmptyComponent={pendingTurn ? null : emptyContent}
             ListFooterComponent={
@@ -319,7 +322,8 @@ export function ChatScreen({ route, navigation }: ChatScreenProps) {
           sessions={sessions}
           activeId={sessionId}
           isPending={sessionsQuery.isPending}
-          isError={sessionsQuery.isError}
+          // isError cũng bật khi chỉ trang kế lỗi, sẽ che mất danh sách đã tải -> dùng isLoadingError
+          isError={sessionsQuery.isLoadingError}
           hasNextPage={Boolean(sessionsQuery.hasNextPage)}
           isFetchingNextPage={sessionsQuery.isFetchingNextPage}
           onLoadMore={() => void sessionsQuery.fetchNextPage()}

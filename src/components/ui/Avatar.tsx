@@ -19,7 +19,7 @@ export interface AvatarProps {
   testID?: string;
 }
 
-/** Cỡ cũ 32/40/56 → class size-8/10/14; cỡ chữ chữ cái đầu 13/15/20. */
+/** Đường kính 32 / 40 / 56px. */
 const SIZE_CLASS: Record<AvatarSize, string> = { sm: "size-8", md: "size-10", lg: "size-14" };
 const INITIALS_SIZE: Record<AvatarSize, TextSize> = { sm: "sm", md: "md", lg: "xl" };
 

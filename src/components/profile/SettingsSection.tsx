@@ -19,7 +19,7 @@ import { APP_VERSION } from "@/config/env";
 import { useSettingsQuery, useUpdateSettingsMutation } from "@/hooks/use-profile";
 import { useT } from "@/i18n";
 import { formatNumber } from "@/lib/format";
-import { useTheme, useThemeControls } from "@/theme";
+import { useTheme, useThemeControls, type ThemeChoice } from "@/theme";
 
 /** Giá trị mặc định khi máy chủ chưa có cài đặt (giống bản web). */
 const DEFAULT_GOAL = 20;
@@ -40,20 +40,10 @@ function deviceTimezone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
 }
 
-/** Chế độ giao diện: theo hệ thống / sáng / tối (theme lưu cục bộ trên máy) — dùng cho cả guest. */
+/** Chế độ giao diện: theo hệ thống / sáng / tối (chỉ giữ trong phiên, mở lại app là theo hệ thống) — dùng cho cả guest. */
 export function ThemeModeControl({ testID = "settings-theme" }: { testID?: string }) {
   const t = useT();
-  const { theme, manual, toggle, resetToSystem } = useThemeControls();
-  const themeValue = manual ? theme.mode : "system";
-
-  const handleThemeChange = (value: string) => {
-    if (value === "system") {
-      resetToSystem();
-      return;
-    }
-    // toggle() đổi chế độ hiện tại; chỉ gọi khi khác để tránh nhảy hai lần.
-    if (theme.mode !== value) toggle();
-  };
+  const { choice, setChoice } = useThemeControls();
 
   return (
     <SegmentedControl
@@ -62,8 +52,8 @@ export function ThemeModeControl({ testID = "settings-theme" }: { testID?: strin
         { value: "light", label: t("settings.themeLight") },
         { value: "dark", label: t("settings.themeDark") },
       ]}
-      value={themeValue}
-      onChange={handleThemeChange}
+      value={choice}
+      onChange={value => setChoice(value as ThemeChoice)}
       testID={testID}
     />
   );

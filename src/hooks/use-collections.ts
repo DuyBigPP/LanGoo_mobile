@@ -64,6 +64,7 @@ export function useCollectionsInfiniteQuery(enabled = true, pageSize = 12) {
         profile_id: profileId ?? undefined,
       }),
     initialPageParam: null as string | null,
+    // Trang cuối trả next_cursor = null -> hasNextPage tự thành false
     getNextPageParam: (lastPage) => lastPage.next_cursor,
     enabled: enabled && authenticated,
     staleTime: 30_000,

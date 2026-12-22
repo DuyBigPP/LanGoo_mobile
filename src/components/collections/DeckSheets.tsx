@@ -25,7 +25,7 @@ export function DeckPreviewSheet({ deck, onClose }: { deck: DeckDto | null; onCl
     <BottomSheet visible={deck !== null} onClose={onClose} title={deck?.title} testID="deck-preview">
       {preview.isPending ? (
         <ActivityIndicator color={theme.colors.textMuted} className="py-6" />
-      ) : preview.isError ? (
+      ) : preview.isLoadingError ? (
         <AppText variant="caption" center className="py-6">
           {t("library.previewError")}
         </AppText>

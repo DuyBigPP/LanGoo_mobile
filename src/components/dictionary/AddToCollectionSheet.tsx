@@ -126,7 +126,13 @@ export function AddToCollectionSheet({
       title={t("dict.addToTitle")}
       testID="add-to-collection"
     >
-      <View className="gap-3 pb-3">
+      {/* Nội dung cuộn được, nút Lưu nằm ngoài: nhiều sổ hoặc màn thấp thì nút vẫn luôn hiện */}
+      <ScrollView
+        className="shrink"
+        contentContainerClassName="gap-3 pb-3"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <AppText variant="caption">
           {t("dict.addToDesc", {
             surface,
@@ -147,6 +153,7 @@ export function AddToCollectionSheet({
             <AppText variant="label">{t("dict.chooseNotebook")}</AppText>
             <ScrollView
               className="max-h-[220px]"
+              nestedScrollEnabled
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
@@ -231,16 +238,17 @@ export function AddToCollectionSheet({
           numberOfLines={2}
           testID="add-note"
         />
+      </ScrollView>
 
-        <Button
-          label={t("common.save")}
-          onPress={handleSubmit}
-          disabled={!canSubmit}
-          loading={addItem.isPending}
-          fullWidth
-          testID="add-save"
-        />
-      </View>
+      <Button
+        label={t("common.save")}
+        onPress={handleSubmit}
+        disabled={!canSubmit}
+        loading={addItem.isPending}
+        fullWidth
+        className="mt-3"
+        testID="add-save"
+      />
     </BottomSheet>
   );
 }

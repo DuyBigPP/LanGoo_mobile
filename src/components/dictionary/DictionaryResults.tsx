@@ -55,7 +55,7 @@ export function DictionaryResults({
             </View>
           ))}
         </Card>
-      ) : search.isError ? (
+      ) : search.isLoadingError ? (
         <Card className="gap-2">
           <AppText variant="caption" center>
             {t("dict.loadError")}

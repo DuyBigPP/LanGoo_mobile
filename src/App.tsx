@@ -9,7 +9,7 @@ import "../global.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { I18nProvider } from "@/i18n";
 import { RootNavigator } from "@/navigation/RootNavigator";
-import { ThemeProvider, useTheme } from "@/theme";
+import { ThemeProvider, useTheme, useThemeControls } from "@/theme";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { OfflineBanner } from "@/components/common/OfflineBanner";
@@ -31,10 +31,11 @@ onlineManager.setEventListener((setOnline) => subscribeConnectivity(setOnline));
 
 /** Đồng bộ chế độ sáng/tối của app sang NativeWind (`dark:` hoạt động theo class). */
 function NativeWindThemeSync() {
-  const theme = useTheme();
+  const { choice } = useThemeControls();
   React.useEffect(() => {
-    colorScheme.set(theme.mode);
-  }, [theme.mode]);
+    // Truyền cả "system": ghim cứng light/dark thì app không còn đổi theo máy được nữa
+    colorScheme.set(choice);
+  }, [choice]);
   return null;
 }
 
@@ -68,12 +69,15 @@ function ThemedNavigation() {
   );
 }
 
-/** App gốc — thứ tự provider: i18n → theme → query → toast → auth → navigation. */
+/**
+ * App gốc — thứ tự provider: theme → i18n → query → toast → auth → navigation.
+ * Theme nằm ngoài i18n vì đổi ngôn ngữ sẽ dựng lại mọi thứ bên trong I18nProvider, để trong thì mất chế độ đã chọn.
+ */
 export default function App() {
   return (
     <SafeAreaProvider>
-      <I18nProvider>
-        <ThemeProvider>
+      <ThemeProvider>
+        <I18nProvider>
           <ErrorBoundary>
           <QueryClientProvider client={queryClient}>
             <ToastProvider>
@@ -86,8 +90,8 @@ export default function App() {
             </ToastProvider>
           </QueryClientProvider>
           </ErrorBoundary>
-        </ThemeProvider>
-      </I18nProvider>
+        </I18nProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

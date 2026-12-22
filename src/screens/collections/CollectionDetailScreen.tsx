@@ -312,7 +312,7 @@ export function CollectionDetailScreen({ navigation, route }: Props) {
           { label: t("study.removeItem"), variant: "danger", onPress: handleDelete },
         ]}
       >
-        <AppText variant="body">{t("study.removeItemDesc")}</AppText>
+        <AppText variant="body">{t("study.removeItemDesc", { meaning: deleteTarget?.meaning_vi ?? "" })}</AppText>
       </Dialog>
     </Screen>
   );

@@ -135,7 +135,7 @@ export function ProfileScreen() {
 
   return (
     <Screen title={t("profile.title")} scroll contentClassName="gap-4" testID="profile-screen">
-      {/* (a) Thẻ tài khoản + nút đăng xuất (có hộp thoại xác nhận) */}
+      {/* (a) Thẻ tài khoản + nút đăng xuất */}
       <Card testID="profile-account">
         <View className="flex-row items-center gap-3">
           <Avatar name={user?.display_name || user?.email || undefined} />

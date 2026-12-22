@@ -52,7 +52,7 @@ export function DictionaryScreen({ route }: DictionaryScreenProps) {
   const [suggestOpen, setSuggestOpen] = React.useState(false);
   const [inputHeight, setInputHeight] = React.useState(0);
 
-  // Điều hướng từ màn khác (kanji/reverse) truyền q -> tra luôn
+  // Màn khác (vd. chi tiết kanji) truyền q -> tra luôn
   React.useEffect(() => {
     if (!paramQ) return;
     setInput(paramQ);

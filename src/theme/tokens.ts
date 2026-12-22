@@ -36,5 +36,5 @@ export const fontWeight = {
   bold: "700",
 } as const;
 
-/** Chiều cao tối thiểu vùng chạm (chuẩn a11y). */
+/** Nới vùng chạm mỗi phía 8px cho nút nhỏ (không đổi bố cục). */
 export const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 } as const;

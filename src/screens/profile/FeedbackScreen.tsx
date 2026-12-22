@@ -90,8 +90,7 @@ export function FeedbackScreen({ navigation }: FeedbackScreenProps) {
   /** Cuộn tới đáy -> tải thêm một trang (cursor). */
   const handleEndReached = () => {
     if (!history.hasNextPage || history.isFetchingNextPage) return;
-    // Lỗi tải trang kế hiển thị qua history.isError — chặn unhandled rejection
-    history.fetchNextPage().catch(() => undefined);
+    void history.fetchNextPage();
   };
 
   // Giữ ổn định để gõ trong form không kéo theo re-render các dòng lịch sử
@@ -271,8 +270,7 @@ export function FeedbackScreen({ navigation }: FeedbackScreenProps) {
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              // isRefetching cũng bật khi tải trang kế — chỉ hiện spinner khi kéo làm mới
-              refreshing={history.isRefetching && !history.isFetchingNextPage}
+              refreshing={history.isRefetching}
               onRefresh={() => void history.refetch()}
               tintColor={theme.colors.primary}
               colors={[theme.colors.primary]}

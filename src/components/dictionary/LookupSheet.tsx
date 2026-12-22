@@ -23,6 +23,7 @@ import { useAuth, useRequireAuth } from "@/contexts/AuthContext";
 import { kanjiMeaningsEn, kanjiReadings } from "@/lib/kanji";
 import { hasKanji } from "@/lib/furigana";
 import { isSingleKanji } from "@/lib/lang";
+import { learnerSenseId } from "@/lib/search-hit-presentation";
 import type { RootStackParamList } from "@/navigation/types";
 import { useTheme } from "@/theme";
 import type { SearchHitDto } from "@/types/dictionary";
@@ -289,8 +290,8 @@ interface LookupResultRowProps {
 function LookupResultRow({ hit, index, onOpen, onAdd }: LookupResultRowProps) {
   const t = useT();
   const senses = useLexemeSenses(hit.lexeme_id);
-  const first =
-    senses.data?.data.find(sense => sense.is_primary) ?? senses.data?.data[0] ?? null;
+  const primaryId = learnerSenseId(senses.data);
+  const first = senses.data?.data.find(sense => sense.sense_id === primaryId) ?? null;
   const gloss = first?.gloss_vi ?? first?.gloss_en ?? first?.definition ?? null;
   const saved = useSavedSense(first?.sense_id);
 

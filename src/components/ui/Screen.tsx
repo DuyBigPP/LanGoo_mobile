@@ -55,6 +55,7 @@ export function Screen({
 
   // Màn trong tab: tab bar đã lo safe area đáy nên không cộng thêm.
   // Màn stack (context vắng) mới cần đệm đáy để không sát home indicator.
+  // Đọc thẳng context vì useBottomTabBarHeight() ném lỗi khi màn không nằm trong tab.
   const inTabs = React.useContext(BottomTabBarHeightContext) !== undefined;
   const bottomPad = inTabs ? 0 : insets.bottom;
   const bottomInsetStyle = bottomPad > 0 ? { paddingBottom: spacing.lg + bottomPad } : null;
