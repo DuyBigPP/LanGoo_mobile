@@ -4,8 +4,9 @@ import { BookOpen, Pencil, Plus, Trash2 } from "lucide-react-native";
 import { SpeakButton } from "@/components/domain/SpeakButton";
 import { WordCell } from "@/components/domain/WordCell";
 import { ActionMenu, AppText, Chip } from "@/components/ui";
-import { useT } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { formatDate } from "@/lib/format";
+import { itemMeaning } from "@/lib/meaning";
 import { useTheme } from "@/theme";
 import type { ItemResponseDto, TagDto } from "@/types/api";
 
@@ -25,7 +26,7 @@ export interface CollectionItemRowProps {
  * (Chi tiết / Sửa / Xoá), tag, nghĩa, ghi chú (hoặc nút thêm ghi chú) và ngày thêm. Chạm thẻ = mở chi tiết.
  */
 export function CollectionItemRow({ item, index, tagsById, onOpen, onEdit, onDelete }: CollectionItemRowProps) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const theme = useTheme();
   const card = item.display;
   const itemTags = item.tag_ids.map(id => tagsById.get(id)).filter((tag): tag is TagDto => Boolean(tag));
@@ -66,7 +67,7 @@ export function CollectionItemRow({ item, index, tagsById, onOpen, onEdit, onDel
       ) : null}
 
       <AppText variant="body" weight="medium" testID={`item-meaning-${index}`}>
-        {item.meaning_vi}
+        {itemMeaning(item, locale)}
       </AppText>
 
       {/* Ghi chú + ngày thêm, ngăn với phần trên bằng một đường kẻ */}

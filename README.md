@@ -1,6 +1,6 @@
 # Langoo JP — React Native CLI (không Expo)
 
-App **học tiếng Nhật** cho di động, dùng chung backend với bản web (`https://langoo-api.pixpress.art`).
+App **học tiếng Nhật** cho di động, dùng chung backend với bản web (`https://api.example.com`).
 Khác biệt duy nhất so với web: **nội dung học chỉ tiếng Nhật** — hồ sơ mặc định JA, từ điển JA, tra ngược Việt → Nhật, chat AI tiếng Nhật.
 **Giao diện vẫn là Việt/Anh** (mặc định VI) giống web.
 

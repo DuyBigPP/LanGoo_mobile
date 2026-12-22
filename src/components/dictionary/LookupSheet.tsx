@@ -18,9 +18,10 @@ import { useSavedSense } from "@/hooks/use-collections";
 import { useDictionarySearch, useKanji, useLexemeSenses } from "@/hooks/use-dictionary";
 import { useFurigana, useFuriganaPreference } from "@/hooks/use-furigana";
 import { useTranslation } from "@/hooks/use-translation";
-import { useT } from "@/i18n";
+import { useI18n, useT } from "@/i18n";
 import { useAuth, useRequireAuth } from "@/contexts/AuthContext";
-import { kanjiMeaningsEn, kanjiReadings } from "@/lib/kanji";
+import { kanjiMeanings, kanjiReadings } from "@/lib/kanji";
+import { senseMeaning } from "@/lib/meaning";
 import { hasKanji } from "@/lib/furigana";
 import { isSingleKanji } from "@/lib/lang";
 import { learnerSenseId } from "@/lib/search-hit-presentation";
@@ -117,7 +118,7 @@ function LookupContent({ query, onClose, onAdd }: LookupContentProps) {
   );
 
   const readings = kanjiReadings(kanji.data);
-  const meanings = kanjiMeaningsEn(kanji.data);
+  const meanings = kanjiMeanings(kanji.data);
 
   // Đóng phiếu trước rồi mới đẩy màn chi tiết (phiếu là Modal, để mở sẽ che màn mới)
   const openSense = (hit: SearchHitDto) => {
@@ -286,13 +287,12 @@ interface LookupResultRowProps {
   onAdd: (target: AddTarget) => void;
 }
 
-/** Một kết quả gọn: mặt chữ + cách đọc + gloss VI đầu tiên; bấm mở chi tiết, có nút thêm vào bộ. */
+/** Một kết quả gọn: mặt chữ + cách đọc + nghĩa theo ngôn ngữ giao diện; bấm mở chi tiết, có nút thêm vào bộ. */
 function LookupResultRow({ hit, index, onOpen, onAdd }: LookupResultRowProps) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const senses = useLexemeSenses(hit.lexeme_id);
   const primaryId = learnerSenseId(senses.data);
   const first = senses.data?.data.find(sense => sense.sense_id === primaryId) ?? null;
-  const gloss = first?.gloss_vi ?? first?.gloss_en ?? first?.definition ?? null;
   const saved = useSavedSense(first?.sense_id);
 
   return (
@@ -318,14 +318,14 @@ function LookupResultRow({ hit, index, onOpen, onAdd }: LookupResultRowProps) {
             onAdd({
               senseId: first.sense_id,
               surface: hit.surface,
-              defaultMeaning: gloss ?? "",
+              defaultMeaning: senseMeaning(first, "vi") ?? "",
             });
           }}
           testID={`lookup-add-${index}`}
         />
       </View>
       <AppText variant="caption" numberOfLines={2}>
-        {gloss ?? t("dict.lookupNoMeaning")}
+        {senseMeaning(first, locale) ?? t("dict.lookupNoMeaning")}
       </AppText>
     </Card>
   );

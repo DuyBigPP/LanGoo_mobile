@@ -71,7 +71,6 @@ function ThemedNavigation() {
 
 /**
  * App gốc — thứ tự provider: theme → i18n → query → toast → auth → navigation.
- * Theme nằm ngoài i18n vì đổi ngôn ngữ sẽ dựng lại mọi thứ bên trong I18nProvider, để trong thì mất chế độ đã chọn.
  */
 export default function App() {
   return (

@@ -5,12 +5,12 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { ChevronRight } from "lucide-react-native";
 import { AppText, Button, Card, Chip, Skeleton } from "@/components/ui";
 import { useKanji } from "@/hooks/use-dictionary";
-import { useT } from "@/i18n";
-import { kanjiMeaningsEn, kanjiReadings } from "@/lib/kanji";
+import { useI18n } from "@/i18n";
+import { kanjiMeanings, kanjiReadings } from "@/lib/kanji";
 import type { RootStackParamList } from "@/navigation/types";
 import { useTheme } from "@/theme";
 
-/** Số nghĩa tiếng Anh hiện trên thẻ — bản web cũng cắt còn 4. */
+/** Số nghĩa hiện trên thẻ — bản web cũng cắt còn 4. */
 const MAX_MEANINGS = 4;
 
 export interface KanjiCardProps {
@@ -24,7 +24,7 @@ export interface KanjiCardProps {
  * Tự ẩn khi API lỗi hoặc không có dữ liệu (như bản web).
  */
 export function KanjiCard({ literal, testID = "dict-kanji-card" }: KanjiCardProps) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const theme = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const kanji = useKanji(literal);
@@ -50,9 +50,9 @@ export function KanjiCard({ literal, testID = "dict-kanji-card" }: KanjiCardProp
 
   const data = kanji.data;
   const readings = kanjiReadings(data);
-  const meanings = kanjiMeaningsEn(data);
+  const meanings = kanjiMeanings(data);
   const jlpt = data.jlpt_new ?? data.jlpt_old ?? null;
-  const radicalName = data.radical?.name_vi ? ` — ${data.radical.name_vi}` : "";
+  const radicalName = locale === "vi" && data.radical?.name_vi ? ` — ${data.radical.name_vi}` : "";
 
   return (
     <Card padded={false} testID={testID}>

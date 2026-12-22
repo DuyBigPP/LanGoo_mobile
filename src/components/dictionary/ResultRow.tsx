@@ -5,6 +5,7 @@ import { AppText, Badge, Card, Chip, Flag, Skeleton } from "@/components/ui";
 import { useLexemeSenses } from "@/hooks/use-dictionary";
 import { useI18n } from "@/i18n";
 import { posLabel, surfaceKindLabel } from "@/lib/dictionary-labels";
+import { senseMeaning } from "@/lib/meaning";
 import { searchHitPresentation } from "@/lib/search-hit-presentation";
 import type { SearchHitDto } from "@/types/dictionary";
 
@@ -22,9 +23,9 @@ export function ResultRow({ hit, testID, onPress }: ResultRowProps) {
   const view = searchHitPresentation(hit, locale);
   const senses = useLexemeSenses(hit.lexeme_id, view.gloss === null);
   const first = senses.data?.data[0];
-  const gloss = view.gloss ?? first?.gloss_vi ?? first?.gloss_en ?? first?.definition ?? null;
-  // Chỉ giữ huy hiệu "Đã duyệt" — badge "Máy" đã bỏ như bản web
-  const reviewed = Boolean(hit.preview?.gloss_vi_reviewed ?? first?.gloss_vi_reviewed);
+  const gloss = view.gloss ?? senseMeaning(first, locale);
+  // Chỉ giữ huy hiệu "Đã duyệt" — badge "Máy" đã bỏ như bản web. Dấu này là duyệt nghĩa VI nên giao diện EN không hiện
+  const reviewed = locale === "vi" && Boolean(hit.preview?.gloss_vi_reviewed ?? first?.gloss_vi_reviewed);
   const pos = posLabel(hit.pos);
   const kind = surfaceKindLabel(hit.surface_kind);
   const homograph = hit.homograph_no != null && hit.homograph_no > 1 ? hit.homograph_no : null;

@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Bot, Copy } from "lucide-react-native";
 import { SpeakButton } from "@/components/domain/SpeakButton";
 import { AppText, Badge, Button, Chip } from "@/components/ui";
-import { useT } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { useTheme } from "@/theme";
 import type { SenseCardDto } from "@/types/dictionary";
 
@@ -20,7 +20,7 @@ export interface SenseHeaderProps {
 
 /** Đầu mục: từ, cách đọc, Hán–Việt, chips thông tin + hành động hỏi AI / sao chép. */
 export function SenseHeader({ surface, card, vietnamReadings, pos, onAskAi, onCopy }: SenseHeaderProps) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const theme = useTheme();
 
   return (
@@ -45,7 +45,7 @@ export function SenseHeader({ surface, card, vietnamReadings, pos, onAskAi, onCo
         ) : null}
         {card?.register ? <Chip>{card.register}</Chip> : null}
         {card?.domain ? <Chip>{card.domain}</Chip> : null}
-        {card?.gloss_vi_reviewed ? <Badge>{t("dict.reviewed")}</Badge> : null}
+        {locale === "vi" && card?.gloss_vi_reviewed ? <Badge>{t("dict.reviewed")}</Badge> : null}
       </View>
       {/* Hành động như web: hỏi trợ lý AI kèm nghĩa đang xem, sao chép mặt chữ */}
       <View className="flex-row flex-wrap items-center gap-2">

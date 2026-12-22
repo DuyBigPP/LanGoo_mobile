@@ -70,7 +70,7 @@ cp .env.example .env   # rồi điền giá trị
 
 ```ini
 # .env (đã gitignore — chỉ commit .env.example)
-API_BASE_URL=https://langoo-api.pixpress.art
+API_BASE_URL=https://api.example.com
 GOOGLE_WEB_CLIENT_ID=            # chưa dùng (đăng nhập Google đang hoãn) — để trống được
 ```
 

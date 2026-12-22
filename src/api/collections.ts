@@ -1,4 +1,5 @@
 import { api } from "@/api/client";
+import type { Locale } from "@/i18n/messages/types";
 import type {
   ArchivedResponseDto,
   CollectionDto,
@@ -85,9 +86,9 @@ export async function fetchDecks(languageId: number): Promise<{ data: DeckDto[] 
   return data;
 }
 
-/** Xem trước các từ trong bộ mẫu, 50 từ mỗi trang. */
-export async function fetchDeckPreview(deckId: string, cursor: string | null): Promise<DeckPreviewResponseDto> {
-  const { data } = await api.get<DeckPreviewResponseDto>(`/v1/collections/decks/${deckId}`, { params: { limit: 50, cursor: cursor ?? undefined } });
+/** Xem trước các từ trong bộ mẫu, 50 từ mỗi trang. `uiLanguage` để API trả nghĩa đúng ngôn ngữ giao diện (chỗ này không trả sẵn cả hai). */
+export async function fetchDeckPreview(deckId: string, cursor: string | null, uiLanguage: Locale): Promise<DeckPreviewResponseDto> {
+  const { data } = await api.get<DeckPreviewResponseDto>(`/v1/collections/decks/${deckId}`, { params: { limit: 50, cursor: cursor ?? undefined, ui_language: uiLanguage } });
   return data;
 }
 

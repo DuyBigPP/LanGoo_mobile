@@ -50,7 +50,7 @@ export function DeckPreviewSheet({ deck, onClose }: { deck: DeckDto | null; onCl
                   ) : null}
                 </View>
                 <AppText variant="caption" numberOfLines={2}>
-                  {item.meaning_vi}
+                  {item.meaning?.text ?? item.meaning_vi}
                 </AppText>
               </View>
             </View>

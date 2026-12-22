@@ -18,6 +18,7 @@ import {
 import type { FetchItemsParams } from "@/api/collections";
 import { useAuth } from "@/contexts/AuthContext";
 import { useActiveProfile } from "@/hooks/use-profile";
+import { useI18n } from "@/i18n";
 
 export interface ItemFilters {
   status?: string;
@@ -185,9 +186,10 @@ export function useDecksQuery(languageId: number) {
 }
 
 export function useDeckPreviewQuery(deckId: string | null) {
+  const { locale } = useI18n();
   return useInfiniteQuery({
-    queryKey: ["decks", deckId, "preview"],
-    queryFn: ({ pageParam }) => fetchDeckPreview(deckId as string, pageParam),
+    queryKey: ["decks", deckId, "preview", locale],
+    queryFn: ({ pageParam }) => fetchDeckPreview(deckId as string, pageParam, locale),
     initialPageParam: null as string | null,
     getNextPageParam: lastPage => lastPage.next_cursor,
     enabled: Boolean(deckId),

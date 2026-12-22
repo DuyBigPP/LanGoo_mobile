@@ -1,7 +1,10 @@
 import React from "react";
 import { View } from "react-native";
 import { AppText, Chip, SectionHeader } from "@/components/ui";
-import { translate, useT } from "@/i18n";
+import { useKanji } from "@/hooks/use-dictionary";
+import { translate, useI18n, useT } from "@/i18n";
+import { kanjiMeanings } from "@/lib/kanji";
+import { isHanChar } from "@/lib/lang";
 import type { KanjiComponentDto, KanjiPartDto } from "@/types/dictionary";
 import { KanjiGraph } from "./KanjiGraph";
 
@@ -21,6 +24,18 @@ function positionLabel(position: string | null): string | null {
   if (!position) return null;
   const key = POSITION_KEYS[position];
   return key ? translate(key) : position;
+}
+
+/**
+ * Tên + nghĩa của một bộ/thành phần. API chỉ có bản tiếng Việt cho phần này, nên giao diện EN mượn nghĩa Anh
+ * của chính chữ đó ở /v1/kanji (cache chung). Nét không phải chữ Hán hoàn chỉnh (vd. ⺍) thì không có nghĩa Anh.
+ */
+export function usePartLabel(part: { char: string; original?: string | null; name_vi: string | null; meaning_vi: string | null }) {
+  const { locale } = useI18n();
+  const char = part.original ?? part.char;
+  const kanji = useKanji(char, locale === "en" && isHanChar(char));
+  if (locale === "vi") return { name: part.name_vi, meaning: part.meaning_vi };
+  return { name: null, meaning: kanjiMeanings(kanji.data, "en").slice(0, 2).join(", ") || null };
 }
 
 export interface KanjiBreakdownProps {
@@ -91,6 +106,7 @@ function CharBox({ char }: { char: string }) {
 /** Một node trong cây thành phần chữ Hán (đệ quy theo `children`). */
 function BreakdownNode({ component }: { component: KanjiComponentDto }) {
   const t = useT();
+  const { name, meaning } = usePartLabel(component);
   const details = [
     positionLabel(component.position),
     component.original ? t("dict.breakdownOriginal", { char: component.original }) : null,
@@ -102,10 +118,9 @@ function BreakdownNode({ component }: { component: KanjiComponentDto }) {
       <View className="flex-row flex-wrap items-center gap-2">
         <CharBox char={component.char} />
         <View className="flex-1">
-          {component.name_vi || component.meaning_vi ? (
+          {name || meaning ? (
             <AppText variant="body" weight="medium" numberOfLines={1}>
-              {component.name_vi ?? component.meaning_vi}
-              {component.name_vi && component.meaning_vi ? ` · ${component.meaning_vi}` : ""}
+              {[name, meaning].filter(Boolean).join(" · ")}
             </AppText>
           ) : null}
           {details.length > 0 ? (
@@ -131,14 +146,14 @@ function BreakdownNode({ component }: { component: KanjiComponentDto }) {
 /** Node fallback từ `parts` (KRADFILE) khi chưa có cây thành phần. */
 function PartNode({ part }: { part: KanjiPartDto }) {
   const t = useT();
+  const { name, meaning } = usePartLabel(part);
   return (
     <View className="flex-row flex-wrap items-center gap-2" testID={`kanji-part-${part.char}`}>
       <CharBox char={part.char} />
       <View className="flex-1">
-        {part.name_vi || part.meaning_vi ? (
+        {name || meaning ? (
           <AppText variant="body" weight="medium" numberOfLines={1}>
-            {part.name_vi ?? part.meaning_vi}
-            {part.name_vi && part.meaning_vi ? ` · ${part.meaning_vi}` : ""}
+            {[name, meaning].filter(Boolean).join(" · ")}
           </AppText>
         ) : null}
         {part.radical_number != null ? (

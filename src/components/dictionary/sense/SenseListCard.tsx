@@ -3,7 +3,8 @@ import { Pressable, View } from "react-native";
 import { cn } from "@/lib/utils";
 import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
 import { AppText, Card, Divider } from "@/components/ui";
-import { useT } from "@/i18n";
+import { useI18n, useT } from "@/i18n";
+import { senseMeaning } from "@/lib/meaning";
 import { useTheme } from "@/theme";
 import type { SenseCardDto } from "@/types/dictionary";
 
@@ -91,8 +92,10 @@ function SenseRow({
   indent?: boolean;
   onSelect: () => void;
 }) {
-  const title = sense.gloss_vi ?? sense.gloss_en ?? sense.lemma;
-  const sub = sense.gloss_vi ? sense.gloss_en : null;
+  const { locale } = useI18n();
+  const title = senseMeaning(sense, locale) ?? sense.lemma;
+  // Giao diện VI kèm nghĩa Anh làm dòng phụ; giao diện EN chỉ hiện nghĩa Anh
+  const sub = locale === "vi" && sense.gloss_vi ? sense.gloss_en : null;
 
   return (
     <Pressable

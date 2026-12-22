@@ -3,8 +3,9 @@ import { View } from "react-native";
 import { LookupText } from "@/components/domain/LookupText";
 import { SpeakButton } from "@/components/domain/SpeakButton";
 import { AppText, Card, SectionHeader } from "@/components/ui";
-import { useT } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { findExampleTarget } from "@/lib/example-highlight";
+import { exampleTranslation } from "@/lib/meaning";
 import type { SenseExampleDto } from "@/types/dictionary";
 
 export interface SenseExamplesProps {
@@ -14,21 +15,16 @@ export interface SenseExamplesProps {
   onLookup: (char: string, index: number) => void;
 }
 
-/** Bản dịch ví dụ ưu tiên tiếng Việt, sau đó tiếng Anh. */
-function exampleTranslation(example: SenseExampleDto): string | null {
-  return example.translation.vi ?? example.translation.en ?? null;
-}
-
 /** Mục Ví dụ: mỗi câu kèm bản dịch và loa đọc. */
 export function SenseExamples({ examples, surface, onLookup }: SenseExamplesProps) {
-  const t = useT();
+  const { t, locale } = useI18n();
   if (examples.length === 0) return null;
 
   return (
     <View className="gap-2">
       <SectionHeader title={t("dict.sectionExample")} />
       {examples.map(example => {
-        const translation = exampleTranslation(example);
+        const translation = exampleTranslation(example.translation, locale);
         return (
           <Card key={example.id} className="gap-1">
             <View className="flex-row items-start gap-2">

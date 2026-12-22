@@ -27,6 +27,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Backend yêu cầu mật khẩu tối thiểu 8 ký tự (khớp web). */
 const PASSWORD_MIN = 8;
 
+/** Giữ KHOÁ i18n chứ không giữ câu đã dịch, để đổi VI/EN thì lỗi đang hiện cũng đổi theo */
 interface FieldErrors {
   email?: string;
   password?: string;
@@ -51,12 +52,12 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
   const validate = (): FieldErrors => {
     const next: FieldErrors = {};
     const trimmedEmail = email.trim();
-    if (!trimmedEmail) next.email = t("auth.emailRequired");
-    else if (!EMAIL_PATTERN.test(trimmedEmail)) next.email = t("auth.emailInvalid");
+    if (!trimmedEmail) next.email = "auth.emailRequired";
+    else if (!EMAIL_PATTERN.test(trimmedEmail)) next.email = "auth.emailInvalid";
 
-    if (!password) next.password = t("auth.passwordRequired");
+    if (!password) next.password = "auth.passwordRequired";
     else if (password.length < PASSWORD_MIN) {
-      next.password = t("auth.passwordMin");
+      next.password = "auth.passwordMin";
     }
     return next;
   };
@@ -124,7 +125,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             blurOnSubmit={false}
             onSubmitEditing={() => passwordRef.current?.focus()}
             textContentType="emailAddress"
-            error={errors.email}
+            error={errors.email && t(errors.email)}
             testID="login-email"
           />
 
@@ -140,7 +141,7 @@ export function LoginScreen({ navigation }: LoginScreenProps) {
             returnKeyType="go"
             onSubmitEditing={() => void handleSubmit()}
             textContentType="password"
-            error={errors.password}
+            error={errors.password && t(errors.password)}
             testID="login-password"
             rightSlot={
               <IconButton

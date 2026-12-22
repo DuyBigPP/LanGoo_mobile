@@ -4,16 +4,17 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Copy, PenLine, Search } from "lucide-react-native";
 import { KanjiStrokePlayer } from "@/components/dictionary/KanjiStrokePlayer";
-import { KanjiBreakdown } from "@/components/dictionary/kanji/KanjiBreakdown";
+import { KanjiBreakdown, usePartLabel } from "@/components/dictionary/kanji/KanjiBreakdown";
 import { KanjiWritingSheet } from "@/components/dictionary/KanjiWritingSheet";
 import { SpeakButton } from "@/components/domain/SpeakButton";
 import { AppText, Button, Card, Chip, IconButton, SectionHeader, Skeleton, useToast } from "@/components/ui";
 import { useKanji } from "@/hooks/use-dictionary";
 import { useT } from "@/i18n";
 import { copyText } from "@/lib/clipboard";
-import { kanjiMeaningsEn, kanjiReadings } from "@/lib/kanji";
+import { kanjiMeanings, kanjiReadings } from "@/lib/kanji";
 import type { RootStackParamList } from "@/navigation/types";
 import { useTheme } from "@/theme";
+import type { KanjiCardDto } from "@/types/dictionary";
 
 export interface KanjiDetailContentProps {
   /** Chữ Hán cần hiện chi tiết */
@@ -39,7 +40,7 @@ export function KanjiDetailContent({ literal, onSearchWords }: KanjiDetailConten
 
   const readings = kanjiReadings(data);
   const nanori = data?.nanori ?? [];
-  const meanings = kanjiMeaningsEn(data);
+  const meanings = kanjiMeanings(data);
   const jlpt = data?.jlpt_new ?? data?.jlpt_old ?? null;
 
   if (kanji.isPending) {
@@ -140,7 +141,7 @@ export function KanjiDetailContent({ literal, onSearchWords }: KanjiDetailConten
         )}
       </View>
 
-      {/* Nghĩa (dữ liệu KanjiDict trả tiếng Anh) */}
+      {/* Nghĩa theo ngôn ngữ giao diện */}
       {meanings.length > 0 ? (
         <View className="gap-2">
           <SectionHeader title={t("dict.sectionMeaning")} />
@@ -151,30 +152,7 @@ export function KanjiDetailContent({ literal, onSearchWords }: KanjiDetailConten
       ) : null}
 
       {/* Bộ thủ */}
-      {data.radical?.char ? (
-        <View className="gap-2">
-          <SectionHeader title={t("dict.radical")} />
-          <Card className="flex-row items-center gap-3">
-            <View
-              className="h-[48px] w-[48px] items-center justify-center rounded-md border border-border bg-background"
-            >
-              <AppText size="xl" weight="semibold">
-                {data.radical.char}
-              </AppText>
-            </View>
-            <View className="flex-1">
-              <AppText variant="body" weight="medium">
-                {data.radical.name_vi ?? `${t("dict.radical")} ${data.radical.char}`}
-              </AppText>
-              {data.radical.meaning_vi ? (
-                <AppText variant="caption">
-                  {t("dict.radicalMeaning", { meaning: data.radical.meaning_vi })}
-                </AppText>
-              ) : null}
-            </View>
-          </Card>
-        </View>
-      ) : null}
+      {data.radical?.char ? <RadicalSection radical={data.radical} /> : null}
 
       {/* Phân tích: đồ thị thành phần + cây KanjiVG (fallback KRADFILE) — chạm node mở chữ đó */}
       <KanjiBreakdown
@@ -204,6 +182,30 @@ export function KanjiDetailContent({ literal, onSearchWords }: KanjiDetailConten
           testID="kanji-search-words"
         />
       ) : null}
+    </View>
+  );
+}
+
+/** Thẻ bộ thủ: chữ + tên bộ + nghĩa. */
+function RadicalSection({ radical }: { radical: NonNullable<KanjiCardDto["radical"]> }) {
+  const t = useT();
+  const { name, meaning } = usePartLabel(radical);
+  return (
+    <View className="gap-2">
+      <SectionHeader title={t("dict.radical")} />
+      <Card className="flex-row items-center gap-3">
+        <View className="h-[48px] w-[48px] items-center justify-center rounded-md border border-border bg-background">
+          <AppText size="xl" weight="semibold">
+            {radical.char}
+          </AppText>
+        </View>
+        <View className="flex-1">
+          <AppText variant="body" weight="medium">
+            {name ?? `${t("dict.radical")} ${radical.char}`}
+          </AppText>
+          {meaning ? <AppText variant="caption">{t("dict.radicalMeaning", { meaning })}</AppText> : null}
+        </View>
+      </Card>
     </View>
   );
 }

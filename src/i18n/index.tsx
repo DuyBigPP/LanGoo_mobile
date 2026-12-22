@@ -96,8 +96,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <I18nContext.Provider value={value}>
-      {/* key = locale để cây con render lại toàn bộ, đồng bộ cả các chỗ dùng translate() trực tiếp */}
-      {React.isValidElement(children) ? React.cloneElement(children, { key: locale }) : children}
+      {/* Không gắn key={locale}: useI18n/useT tự render lại, còn key sẽ dựng lại cả cây — mất màn đang mở và chữ đang gõ */}
+      {children}
     </I18nContext.Provider>
   );
 }

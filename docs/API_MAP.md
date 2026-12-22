@@ -1,6 +1,6 @@
 # Bản đồ API — Langoo JP (React Native CLI)
 
-Backend dùng chung với web: **`https://langoo-api.pixpress.art`** (Swagger: `/docs`).
+Backend dùng chung với web: **`https://api.example.com`** (Swagger: `/docs`).
 Base URL khai báo tại `src/config/env.ts`. Mọi request đi qua `src/api/client.ts`.
 
 ## 1. Cơ chế phiên & client

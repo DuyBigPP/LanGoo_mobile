@@ -34,10 +34,11 @@ import { useSavedSense } from "@/hooks/use-collections";
 import { useLookupSheet } from "@/hooks/use-lookup-sheet";
 import { useTheme } from "@/theme";
 import { useRequireAuth } from "@/contexts/AuthContext";
-import { useT } from "@/i18n";
+import { useI18n } from "@/i18n";
 import { copyText } from "@/lib/clipboard";
 import { formKindLabel, posLabel } from "@/lib/dictionary-labels";
 import { kanjiReadings } from "@/lib/kanji";
+import { senseMeaning, visibleGlosses } from "@/lib/meaning";
 import { learnerSenseId } from "@/lib/search-hit-presentation";
 import { isHanChar } from "@/lib/lang";
 import type { RootStackParamList } from "@/navigation/types";
@@ -52,7 +53,7 @@ type SenseDetailScreenProps = NativeStackScreenProps<RootStackParamList, "SenseD
  * phát âm, liên kết nghĩa và chữ Hán trong từ; tab Hán tự nhúng chi tiết chữ Hán.
  */
 export function SenseDetailScreen({ navigation, route }: SenseDetailScreenProps) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const { show } = useToast();
   const requireAuth = useRequireAuth();
   const { lexemeId, senseId, surface: routeSurface } = route.params;
@@ -78,16 +79,11 @@ export function SenseDetailScreen({ navigation, route }: SenseDetailScreenProps)
   const card = detail.data?.card;
   const surface = card?.lemma ?? routeSurface ?? "";
 
-  const glosses = React.useMemo(() => {
-    const list = [...(detail.data?.glosses ?? [])];
-    // Tiếng Việt (language_id = 3) lên trước, sau đó theo rank
-    return list.sort(
-      (a, b) => Number(b.language_id === 3) - Number(a.language_id === 3) || a.rank - b.rank,
-    );
-  }, [detail.data]);
+  const glosses = visibleGlosses(detail.data?.glosses ?? [], locale);
 
   const forms = detail.data?.forms ?? [];
-  const defaultMeaning = card?.gloss_vi ?? card?.gloss_en ?? card?.definition ?? "";
+  // Nghĩa lưu vào sổ luôn là tiếng Việt, dù đang xem giao diện EN
+  const defaultMeaning = senseMeaning(card, "vi") ?? "";
 
   // Các chữ Hán có trong từ (tab Hán tự + khối "Chữ Hán trong từ")
   const kanjiChars = React.useMemo(
@@ -101,12 +97,12 @@ export function SenseDetailScreen({ navigation, route }: SenseDetailScreenProps)
   const vietnamReadings = React.useMemo(() => {
     const out: string[] = [];
     for (const query of kanjiQueries) {
-      for (const value of kanjiReadings(query.data).vietnam) {
+      for (const value of kanjiReadings(query.data, locale).vietnam) {
         if (!out.includes(value)) out.push(value);
       }
     }
     return out;
-  }, [kanjiQueries]);
+  }, [kanjiQueries, locale]);
 
   const handleCopySurface = () => {
     if (!surface) return;

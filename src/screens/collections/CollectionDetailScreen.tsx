@@ -30,7 +30,8 @@ import {
   type CollectionSortKey,
 } from "@/hooks/use-sorted-collection-items";
 import { useTagsQuery } from "@/hooks/use-tags";
-import { useT } from "@/i18n";
+import { useI18n } from "@/i18n";
+import { itemMeaning } from "@/lib/meaning";
 import { formatNumber } from "@/lib/format";
 import type { RootStackParamList } from "@/navigation/types";
 import { useTheme } from "@/theme";
@@ -45,7 +46,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "CollectionDetail">;
  */
 export function CollectionDetailScreen({ navigation, route }: Props) {
   const { collectionId, name } = route.params;
-  const t = useT();
+  const { t, locale } = useI18n();
   const theme = useTheme();
   const { show } = useToast();
 
@@ -312,7 +313,7 @@ export function CollectionDetailScreen({ navigation, route }: Props) {
           { label: t("study.removeItem"), variant: "danger", onPress: handleDelete },
         ]}
       >
-        <AppText variant="body">{t("study.removeItemDesc", { meaning: deleteTarget?.meaning_vi ?? "" })}</AppText>
+        <AppText variant="body">{t("study.removeItemDesc", { meaning: deleteTarget ? itemMeaning(deleteTarget, locale) : "" })}</AppText>
       </Dialog>
     </Screen>
   );

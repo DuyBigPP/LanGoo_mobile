@@ -27,6 +27,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_MIN = 8;
 const DISPLAY_NAME_MAX = 50;
 
+/** Giữ KHOÁ i18n chứ không giữ câu đã dịch, để đổi VI/EN thì lỗi đang hiện cũng đổi theo */
 interface FieldErrors {
   displayName?: string;
   email?: string;
@@ -57,19 +58,19 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
   const validate = (): FieldErrors => {
     const next: FieldErrors = {};
     const trimmedName = displayName.trim();
-    if (trimmedName.length > DISPLAY_NAME_MAX) next.displayName = t("auth.displayNameMax");
+    if (trimmedName.length > DISPLAY_NAME_MAX) next.displayName = "auth.displayNameMax";
 
     const trimmedEmail = email.trim();
-    if (!trimmedEmail) next.email = t("auth.emailRequired");
-    else if (!EMAIL_PATTERN.test(trimmedEmail)) next.email = t("auth.emailInvalid");
+    if (!trimmedEmail) next.email = "auth.emailRequired";
+    else if (!EMAIL_PATTERN.test(trimmedEmail)) next.email = "auth.emailInvalid";
 
-    if (!password) next.password = t("auth.passwordRequired");
+    if (!password) next.password = "auth.passwordRequired";
     else if (password.length < PASSWORD_MIN) {
-      next.password = t("auth.passwordMin");
+      next.password = "auth.passwordMin";
     }
 
-    if (!confirmPassword) next.confirmPassword = t("auth.confirmRequired");
-    else if (confirmPassword !== password) next.confirmPassword = t("auth.confirmMismatch");
+    if (!confirmPassword) next.confirmPassword = "auth.confirmRequired";
+    else if (confirmPassword !== password) next.confirmPassword = "auth.confirmMismatch";
     return next;
   };
 
@@ -139,7 +140,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
             blurOnSubmit={false}
             onSubmitEditing={() => emailRef.current?.focus()}
             textContentType="nickname"
-            error={errors.displayName}
+            error={errors.displayName && t(errors.displayName)}
             testID="register-name"
           />
 
@@ -156,7 +157,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
             blurOnSubmit={false}
             onSubmitEditing={() => passwordRef.current?.focus()}
             textContentType="emailAddress"
-            error={errors.email}
+            error={errors.email && t(errors.email)}
             testID="register-email"
           />
 
@@ -172,7 +173,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
             blurOnSubmit={false}
             onSubmitEditing={() => confirmRef.current?.focus()}
             textContentType="newPassword"
-            error={errors.password}
+            error={errors.password && t(errors.password)}
             testID="register-password"
             rightSlot={
               <IconButton
@@ -204,7 +205,7 @@ export function RegisterScreen({ navigation }: RegisterScreenProps) {
             returnKeyType="done"
             onSubmitEditing={() => void handleSubmit()}
             textContentType="newPassword"
-            error={errors.confirmPassword}
+            error={errors.confirmPassword && t(errors.confirmPassword)}
             testID="register-confirm-password"
           />
 

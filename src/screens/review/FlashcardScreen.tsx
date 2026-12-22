@@ -23,7 +23,7 @@ import { posLabel } from "@/lib/dictionary-labels";
 import { flashcardTextSize, pickWordHit } from "@/lib/flashcard";
 import type { SpeakLang } from "@/hooks/use-speech";
 import { useActiveProfile } from "@/hooks/use-profile";
-import { useT } from "@/i18n";
+import { useI18n, useT } from "@/i18n";
 import type { RootStackParamList } from "@/navigation/types";
 import { radius, spacing, useTheme } from "@/theme";
 import type { CreateReviewDto, DueItemDto, DueResultDto } from "@/types/api";
@@ -424,7 +424,7 @@ function FlipCard({
   onFlip: () => void;
   onOpenDetail: (hit: SearchHitDto) => void;
 }) {
-  const t = useT();
+  const { t, locale } = useI18n();
   const theme = useTheme();
   const progress = React.useRef(new Animated.Value(0)).current;
   const hit = useCardWord(card);
@@ -487,9 +487,12 @@ function FlipCard({
       >
         {badges}
         <View className={FACE_BODY}>
-          <AppText variant="caption" color="muted" center>
-            {card.instruction}
-          </AppText>
+          {/* Câu hướng dẫn từ máy chủ chỉ có tiếng Việt -> giao diện EN ẩn đi (web cũng không hiện) */}
+          {locale === "vi" ? (
+            <AppText variant="caption" color="muted" center>
+              {card.instruction}
+            </AppText>
+          ) : null}
           <AppText size={flashcardTextSize(card.prompt.text)} weight="bold" center numberOfLines={6} className="shrink">
             {card.prompt.text}
           </AppText>

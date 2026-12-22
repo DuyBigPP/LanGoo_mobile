@@ -117,7 +117,7 @@ export interface DeckDto {
 }
 
 export interface DeckPreviewResponseDto {
-  items: { position: number; lemma: string; reading: string | null; pos: string | null; meaning_vi: string }[];
+  items: { position: number; lemma: string; reading: string | null; pos: string | null; meaning_vi: string; /** Nghĩa theo `ui_language` đã gửi */ meaning?: { text: string | null } }[];
   /** position cuối của trang (chuỗi số) */
   next_cursor: string | null;
 }
@@ -167,7 +167,7 @@ export interface ItemResponseDto {
   faces: ItemFaceResponseDto[];
   tag_ids: string[];
   /** Chữ + cách đọc để hiện dòng (có khi gọi `include=display`); null = không có dữ liệu đọc phù hợp */
-  display?: { sense_id: string; lemma: string; reading: string | null; pos: string | null } | null;
+  display?: { sense_id: string; lemma: string; reading: string | null; pos: string | null; gloss_en?: string | null } | null;
 }
 
 export interface ItemListResponseDto {
